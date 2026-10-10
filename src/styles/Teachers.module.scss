@@ -1,0 +1,74 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+.page { max-width: 1100px; }
+.topBar { @include m.flex-between; flex-wrap: wrap; gap: v.$md; margin-bottom: v.$lg; }
+.pageTitle { font-size: v.$font-xl; font-weight: 700; color: v.$text-primary; .dark & { color: v.$dark-text; } }
+
+.userBanner {
+  background: #eff6ff; border: 1px solid #bfdbfe;
+  border-radius: v.$radius; padding: v.$sm v.$md;
+  font-size: v.$font-sm; color: v.$primary-dark; margin-bottom: v.$lg;
+}
+
+.filters { margin-bottom: v.$lg; }
+
+.searchInput {
+  padding: 0.4rem 0.75rem; border: 1px solid v.$border-color;
+  border-radius: v.$radius; font-family: v.$font; font-size: v.$font-base;
+  background: v.$bg-white; color: v.$text-primary; min-width: 260px;
+  &:focus { outline: none; border-color: v.$primary; }
+  &.dark  { background: v.$dark-surface; border-color: v.$dark-border; color: v.$dark-text; }
+}
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: v.$lg; }
+
+.card {
+  background: v.$bg-white; border: 1px solid v.$border-color;
+  border-radius: v.$radius-lg; padding: v.$lg;
+  transition: box-shadow v.$transition, transform v.$transition;
+  &:hover { box-shadow: 0 4px 20px rgba(0,0,0,0.08); transform: translateY(-2px); }
+  &.dark  { background: v.$dark-card; border-color: v.$dark-border; }
+}
+
+.cardTop { display: flex; align-items: center; gap: v.$md; margin-bottom: v.$md; }
+
+.avatar {
+  width: 48px; height: 48px; background: v.$primary;
+  border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  color: white; font-size: v.$font-md; font-weight: 700; flex-shrink: 0;
+}
+
+.name { font-size: v.$font-md; font-weight: 600; color: v.$text-primary; .dark & { color: v.$dark-text; } }
+.subject { font-size: v.$font-sm; color: v.$text-muted; }
+.email   { font-size: v.$font-sm; color: v.$text-muted; margin-bottom: v.$sm; }
+
+.statsRow { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: v.$sm; margin-bottom: v.$md; }
+
+.statBox {
+  text-align: center; background: v.$bg-light; border-radius: v.$radius; padding: v.$sm;
+  .dark & { background: v.$dark-bg; }
+}
+
+.statNum   { font-size: v.$font-md; font-weight: 700; color: v.$primary; }
+.statLabel { font-size: 0.7rem; color: v.$text-muted; }
+
+.badge {
+  font-size: 0.72rem; padding: 2px 8px; border-radius: 20px; font-weight: 500;
+  &.active   { background: #d1fae5; color: #065f46; }
+  &.inactive { background: #fee2e2; color: #991b1b; }
+}
+
+.cardActions { display: flex; gap: v.$xs; margin-top: v.$md; }
+
+.btnView {
+  flex: 1; padding: 0.4rem; background: v.$primary; color: white;
+  border: none; border-radius: v.$radius; font-family: v.$font; font-size: v.$font-sm;
+  cursor: pointer; &:hover { background: v.$primary-dark; }
+}
+
+.btnDelete {
+  padding: 0.4rem 0.75rem; background: #fee2e2; color: #991b1b;
+  border: none; border-radius: v.$radius; font-family: v.$font; font-size: v.$font-sm;
+  cursor: pointer; &:hover { background: #fecaca; }
+}

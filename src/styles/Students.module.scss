@@ -1,0 +1,99 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+.page { max-width: 1100px; }
+
+.topBar { @include m.flex-between; flex-wrap: wrap; gap: v.$md; margin-bottom: v.$lg; }
+
+.pageTitle { font-size: v.$font-xl; font-weight: 700; color: v.$text-primary; .dark & { color: v.$dark-text; } }
+
+.userBanner {
+  background: #eff6ff; border: 1px solid #bfdbfe;
+  border-radius: v.$radius; padding: v.$sm v.$md;
+  font-size: v.$font-sm; color: v.$primary-dark; margin-bottom: v.$lg;
+}
+
+.filters { display: flex; gap: v.$sm; flex-wrap: wrap; margin-bottom: v.$lg; }
+
+.searchInput {
+  padding: 0.4rem 0.75rem; border: 1px solid v.$border-color;
+  border-radius: v.$radius; font-family: v.$font; font-size: v.$font-base;
+  background: v.$bg-white; color: v.$text-primary; min-width: 220px;
+  &:focus { outline: none; border-color: v.$primary; }
+  &.dark  { background: v.$dark-surface; border-color: v.$dark-border; color: v.$dark-text; }
+}
+
+.filterSelect {
+  padding: 0.4rem 0.75rem; border: 1px solid v.$border-color;
+  border-radius: v.$radius; font-family: v.$font; font-size: v.$font-base;
+  background: v.$bg-white; color: v.$text-primary; cursor: pointer;
+  &.dark { background: v.$dark-surface; border-color: v.$dark-border; color: v.$dark-text; }
+}
+
+.tableWrap {
+  background: v.$bg-white; border: 1px solid v.$border-color;
+  border-radius: v.$radius-lg; overflow-x: auto;
+  &.dark { background: v.$dark-card; border-color: v.$dark-border; }
+}
+
+.table { width: 100%; border-collapse: collapse; font-size: v.$font-base; }
+
+.table th {
+  background: v.$bg-light; padding: 0.75rem v.$md;
+  text-align: left; font-weight: 600; color: v.$text-secondary;
+  border-bottom: 1px solid v.$border-color;
+  cursor: pointer; user-select: none; white-space: nowrap;
+  &:hover { color: v.$primary; }
+  .dark & { background: v.$dark-bg; color: v.$dark-muted; border-color: v.$dark-border; }
+}
+
+.table td {
+  padding: 0.75rem v.$md; border-bottom: 1px solid v.$border-color;
+  color: v.$text-primary; vertical-align: middle;
+  .dark & { border-color: v.$dark-border; color: v.$dark-text; }
+}
+
+.table tr:last-child td { border-bottom: none; }
+.table tbody tr:hover td { background: v.$bg-light; }
+
+.badge {
+  font-size: 0.72rem; padding: 2px 8px; border-radius: 20px;
+  font-weight: 500; display: inline-block;
+  &.active   { background: #d1fae5; color: #065f46; }
+  &.inactive { background: #fee2e2; color: #991b1b; }
+}
+
+.grade { font-weight: 700;
+  &.a { color: #10b981; } &.b { color: #1d5fad; }
+  &.c { color: #f59e0b; } &.d { color: #ef4444; }
+}
+
+.progressBar { height: 6px; background: v.$border-color; border-radius: 10px; overflow: hidden; min-width: 80px; }
+.progressFill { height: 100%; background: v.$primary; border-radius: 10px; }
+
+.btnView {
+  padding: 3px 10px; background: v.$primary; color: white;
+  border: none; border-radius: v.$radius; font-size: v.$font-sm;
+  cursor: pointer; margin-right: 4px;
+  &:hover { background: v.$primary-dark; }
+}
+
+.btnDelete {
+  padding: 3px 10px; background: #fee2e2; color: #991b1b;
+  border: none; border-radius: v.$radius; font-size: v.$font-sm; cursor: pointer;
+  &:hover { background: #fecaca; }
+}
+
+.pagination { display: flex; align-items: center; justify-content: center; gap: v.$sm; padding: v.$md; }
+
+.pageBtn {
+  width: 34px; height: 34px;
+  display: flex; align-items: center; justify-content: center;
+  border: 1px solid v.$border-color; border-radius: v.$radius;
+  background: v.$bg-white; cursor: pointer;
+  font-size: v.$font-base; font-family: v.$font; transition: all v.$transition;
+  &:hover    { border-color: v.$primary; color: v.$primary; }
+  &.active   { background: v.$primary; color: white; border-color: v.$primary; }
+  &.dark     { background: v.$dark-surface; border-color: v.$dark-border; color: v.$dark-text; }
+  &:disabled { opacity: 0.4; cursor: not-allowed; }
+}

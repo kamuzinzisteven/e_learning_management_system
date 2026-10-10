@@ -1,0 +1,319 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+.header {
+  position: fixed;
+  top: 0; left: v.$sidebar-width; right: 0;
+  height: v.$header-height;
+  background: v.$bg-white;
+  border-bottom: 1px solid v.$border-color;
+  @include m.flex-between;
+  padding: 0 v.$lg;
+  z-index: 100;
+  transition: left v.$transition, background v.$transition;
+
+  &.collapsed { left: v.$sidebar-collapsed; }
+  &.dark { background: v.$dark-surface; border-color: v.$dark-border; }
+
+  @include m.mobile { left: 0 !important; }
+}
+
+.left { @include m.flex-start; }
+
+.menuBtn {
+  background: none; border: none;
+  cursor: pointer; font-size: 1.3rem;
+  color: v.$text-secondary;
+  padding: v.$xs; border-radius: v.$radius;
+  transition: background v.$transition;
+  &:hover { background: v.$bg-light; }
+  .dark & { color: v.$dark-text; }
+}
+
+.pageTitle {
+  font-size: v.$font-lg; font-weight: 600; color: v.$text-primary;
+  .dark & { color: v.$dark-text; }
+}
+
+.right { @include m.flex-start; }
+
+.notificationsWrap {
+  position: relative;
+  margin-right: v.$sm;
+}
+
+.notificationBtn {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border: 1px solid v.$border-color;
+  border-radius: 50%;
+  background: v.$bg-white;
+  color: v.$text-secondary;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all v.$transition;
+
+  &:hover {
+    border-color: v.$primary;
+    color: v.$primary;
+    background: #eff6ff;
+  }
+
+  .dark & {
+    background: v.$dark-surface;
+    border-color: v.$dark-border;
+    color: v.$dark-muted;
+
+    &:hover {
+      background: v.$dark-bg;
+      color: v.$primary-light;
+    }
+  }
+}
+
+.notificationIcon {
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.notificationCount {
+  position: absolute;
+  top: -5px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: v.$danger;
+  color: white;
+  font-size: 0.68rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 2px v.$bg-white;
+}
+
+.notificationsPanel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 300px;
+  max-height: 380px;
+  overflow: hidden;
+  background: v.$bg-white;
+  border: 1px solid v.$border-color;
+  border-radius: v.$radius-lg;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+  z-index: 320;
+
+  .dark & {
+    background: v.$dark-surface;
+    border-color: v.$dark-border;
+  }
+}
+
+.notificationsHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: v.$sm v.$md;
+  border-bottom: 1px solid v.$border-color;
+  font-size: v.$font-sm;
+  font-weight: 700;
+  color: v.$text-primary;
+
+  .dark & {
+    color: v.$dark-text;
+    border-color: v.$dark-border;
+  }
+}
+
+.notificationsMeta {
+  font-size: 0.75rem;
+  color: v.$text-muted;
+}
+
+.notificationsList {
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.notificationItem {
+  padding: v.$sm v.$md;
+  border-bottom: 1px solid v.$border-color;
+
+  &:last-child { border-bottom: none; }
+
+  .dark & { border-color: v.$dark-border; }
+}
+
+.notificationTitle {
+  font-size: v.$font-sm;
+  font-weight: 700;
+  color: v.$text-primary;
+  margin-bottom: 4px;
+
+  .dark & { color: v.$dark-text; }
+}
+
+.notificationMessage {
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: v.$text-muted;
+
+  .dark & { color: v.$dark-muted; }
+}
+
+.emptyNotifications {
+  padding: v.$md;
+  font-size: v.$font-sm;
+  color: v.$text-muted;
+}
+
+// Dark / Light mode toggle button
+.themeBtn {
+  display: flex; align-items: center; gap: v.$xs;
+  background: none;
+  border: 1px solid v.$border-color;
+  border-radius: v.$radius;
+  padding: v.$xs v.$sm;
+  font-size: v.$font-sm; font-family: v.$font;
+  color: v.$text-secondary; cursor: pointer;
+  transition: all v.$transition;
+
+  &:hover { border-color: v.$primary; color: v.$primary; background: #eff6ff; }
+  .dark & {
+    border-color: v.$dark-border; color: v.$dark-muted;
+    &:hover { color: v.$primary-light; background: v.$dark-bg; }
+  }
+}
+
+// ── User dropdown wrapper ─────────────────────────
+.dropdownWrap {
+  position: relative;
+}
+
+// The avatar / trigger button
+.avatarBtn {
+  width: 36px; height: 36px;
+  background: v.$primary;
+  border-radius: 50%;
+  border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  color: white; font-size: v.$font-sm; font-weight: 700;
+  transition: background v.$transition;
+  &:hover { background: v.$primary-dark; }
+}
+
+.avatarImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+// Admin badge shown on avatar
+.adminBadge {
+  position: absolute;
+  top: -4px; right: -4px;
+  width: 14px; height: 14px;
+  background: v.$accent;
+  border-radius: 50%;
+  border: 2px solid v.$bg-white;
+  font-size: 8px;
+  display: flex; align-items: center; justify-content: center;
+}
+
+// The dropdown panel
+.dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 220px;
+  background: v.$bg-white;
+  border: 1px solid v.$border-color;
+  border-radius: v.$radius-lg;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+  overflow: hidden;
+  z-index: 300;
+
+  .dark & { background: v.$dark-surface; border-color: v.$dark-border; }
+}
+
+.dropdownHeader {
+  padding: v.$sm v.$md;
+  border-bottom: 1px solid v.$border-color;
+  .dark & { border-color: v.$dark-border; }
+}
+
+.dropdownName {
+  font-weight: 600; font-size: v.$font-base; color: v.$text-primary;
+  .dark & { color: v.$dark-text; }
+}
+
+.dropdownEmail {
+  font-size: v.$font-sm; color: v.$text-muted;
+}
+
+.dropdownSection {
+  padding: v.$xs 0;
+  border-bottom: 1px solid v.$border-color;
+  .dark & { border-color: v.$dark-border; }
+}
+
+.dropdownLabel {
+  font-size: 0.7rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.8px;
+  color: v.$text-muted;
+  padding: v.$xs v.$md v.$xs;
+}
+
+// View switch button (Admin View / User View)
+.viewBtn {
+  display: flex; align-items: center; gap: v.$sm;
+  width: 100%; padding: 0.5rem v.$md;
+  background: none; border: none;
+  font-family: v.$font; font-size: v.$font-base;
+  color: v.$text-secondary;
+  cursor: pointer; transition: background v.$transition;
+  text-align: left;
+
+  &:hover { background: v.$bg-light; }
+  &.active { background: #eff6ff; color: v.$primary; font-weight: 600; }
+
+  .dark & {
+    color: v.$dark-muted;
+    &:hover  { background: v.$dark-bg; }
+    &.active { background: rgba(46,128,224,0.15); color: v.$primary-light; }
+  }
+}
+
+// Logout button
+.logoutBtn {
+  display: flex; align-items: center; gap: v.$sm;
+  width: 100%; padding: 0.5rem v.$md;
+  background: none; border: none;
+  font-family: v.$font; font-size: v.$font-base;
+  color: v.$danger;
+  cursor: pointer; transition: background v.$transition;
+  text-align: left;
+
+  &:hover { background: #fee2e2; }
+  .dark & { &:hover { background: rgba(239,68,68,0.1); } }
+}
+
+// Role tag shown in dropdown
+.roleTag {
+  display: inline-block;
+  font-size: 0.7rem; font-weight: 700;
+  padding: 1px 7px; border-radius: 20px;
+  margin-left: 4px;
+  &.admin { background: #fef3c7; color: #92400e; }
+  &.user  { background: #d1fae5; color: #065f46; }
+  &.admin { background: #fef3c7; color: #92400e; }
+  &.user { background: #d1fae5; color: #065f46; }
+}

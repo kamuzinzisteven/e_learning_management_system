@@ -1,0 +1,30 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+.page { max-width: 1100px; }
+
+.pageTitle {
+  font-size: v.$font-xl; font-weight: 700;
+  color: v.$text-primary; margin-bottom: v.$lg;
+  .dark & { color: v.$dark-text; }
+}
+
+.grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: v.$lg;
+  @include m.tablet { grid-template-columns: 1fr; }
+}
+
+.card {
+  background: v.$bg-white; border: 1px solid v.$border-color;
+  border-radius: v.$radius-lg; padding: v.$lg;
+  &.dark { background: v.$dark-card; border-color: v.$dark-border; }
+  &.full { grid-column: 1 / -1; }
+}
+
+.cardTitle {
+  font-size: v.$font-md; font-weight: 600;
+  color: v.$text-primary; margin-bottom: v.$xs;
+  .dark & { color: v.$dark-text; }
+}
+
+.cardSub { font-size: v.$font-sm; color: v.$text-muted; margin-bottom: v.$md; }

@@ -1,0 +1,216 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+.page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: v.$bg-light;
+  padding: v.$lg;
+
+  &.dark { background: v.$dark-bg; }
+}
+
+.card {
+  background: v.$bg-white;
+  border: 1px solid v.$border-color;
+  border-radius: v.$radius-lg;
+  padding: v.$xl;
+  width: 100%;
+  max-width: 420px;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+
+  &.dark {
+    background: v.$dark-card;
+    border-color: v.$dark-border;
+  }
+}
+
+.brand { text-align: center; margin-bottom: v.$lg; }
+.brandIcon { font-size: 2.5rem; margin-bottom: v.$xs; }
+.brandName { font-size: v.$font-xl; font-weight: 800; color: v.$primary; }
+
+.title {
+  font-size: v.$font-lg;
+  font-weight: 700;
+  color: v.$text-primary;
+  text-align: center;
+  margin-bottom: v.$xs;
+
+  &.dark { color: v.$dark-text; }
+}
+
+.subtitle {
+  font-size: v.$font-sm;
+  color: v.$text-muted;
+  text-align: center;
+  margin-bottom: v.$lg;
+}
+
+.hintBox {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: v.$radius;
+  padding: v.$sm v.$md;
+  font-size: v.$font-sm;
+  color: v.$primary-dark;
+  margin-bottom: v.$md;
+  line-height: 1.6;
+
+  strong { display: block; margin-bottom: 2px; }
+}
+
+.form { display: flex; flex-direction: column; gap: v.$md; }
+
+.inlineAction {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -0.35rem;
+
+  a {
+    color: v.$primary;
+    font-size: v.$font-sm;
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover { text-decoration: underline; }
+  }
+}
+
+.group { display: flex; flex-direction: column; gap: v.$xs; }
+
+.label {
+  font-size: v.$font-sm;
+  font-weight: 600;
+  color: v.$text-secondary;
+
+  .dark & { color: v.$dark-muted; }
+}
+
+.input {
+  padding: 0.6rem 0.85rem;
+  border: 1.5px solid v.$border-color;
+  border-radius: v.$radius;
+  font-family: v.$font;
+  font-size: v.$font-base;
+  background: v.$bg-white;
+  color: v.$text-primary;
+  transition: border-color v.$transition;
+  width: 100%;
+
+  &:focus { outline: none; border-color: v.$primary; }
+  &.error { border-color: v.$danger; }
+  &.dark {
+    background: v.$dark-surface;
+    border-color: v.$dark-border;
+    color: v.$dark-text;
+  }
+}
+
+.errorMsg { font-size: v.$font-sm; color: v.$danger; }
+
+.helperText {
+  font-size: v.$font-sm;
+  color: v.$text-muted;
+
+  .dark & { color: v.$dark-muted; }
+}
+
+.submitBtn {
+  width: 100%;
+  padding: 0.7rem;
+  background: v.$primary;
+  color: white;
+  border: none;
+  border-radius: v.$radius;
+  font-family: v.$font;
+  font-size: v.$font-md;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background v.$transition, transform v.$transition;
+  margin-top: v.$xs;
+
+  &:hover { background: v.$primary-dark; transform: translateY(-1px); }
+  &:active { transform: translateY(0); }
+}
+
+.successBox {
+  background: #d1fae5;
+  color: #065f46;
+  border: 1px solid #6ee7b7;
+  border-radius: v.$radius;
+  padding: v.$sm v.$md;
+  font-size: v.$font-sm;
+  text-align: center;
+  margin-bottom: v.$md;
+}
+
+.switchText {
+  text-align: center;
+  font-size: v.$font-sm;
+  color: v.$text-muted;
+  margin-top: v.$md;
+
+  a {
+    color: v.$primary;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover { text-decoration: underline; }
+  }
+}
+
+.divider {
+  border: none;
+  border-top: 1px solid v.$border-color;
+  margin: v.$sm 0;
+
+  .dark & { border-color: v.$dark-border; }
+}
+
+.roleRow { display: flex; gap: v.$sm; }
+
+.roleBtn {
+  flex: 1;
+  padding: 0.5rem;
+  border: 1.5px solid v.$border-color;
+  border-radius: v.$radius;
+  background: v.$bg-white;
+  color: v.$text-secondary;
+  font-family: v.$font;
+  font-size: v.$font-sm;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all v.$transition;
+  text-align: center;
+
+  &.active {
+    border-color: v.$primary;
+    background: #eff6ff;
+    color: v.$primary;
+    font-weight: 600;
+  }
+
+  &.dark {
+    background: v.$dark-surface;
+    border-color: v.$dark-border;
+    color: v.$dark-muted;
+
+    &.active {
+      border-color: v.$primary-light;
+      background: rgba(46, 128, 224, 0.15);
+      color: v.$primary-light;
+    }
+  }
+}
+
+.errorBox {
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fca5a5;
+  border-radius: v.$radius;
+  padding: v.$sm v.$md;
+  font-size: v.$font-sm;
+  margin-bottom: v.$sm;
+}

@@ -1,0 +1,85 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+.page { max-width: 1200px; }
+
+.statsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: v.$md;
+  margin-bottom: v.$xl;
+}
+
+.statCard {
+  @include m.card-light;
+  @include m.flex-between;
+  transition: box-shadow v.$transition;
+  &:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
+  &.dark  { @include m.card-dark; }
+}
+
+.statNum {
+  font-size: 1.8rem; font-weight: 800;
+  color: v.$text-primary; line-height: 1;
+  .dark & { color: v.$dark-text; }
+}
+
+.statLabel { font-size: v.$font-sm; color: v.$text-muted; margin-top: 4px; }
+.statIcon  { font-size: 2rem; opacity: 0.8; }
+
+.sectionTitle {
+  font-size: v.$font-lg; font-weight: 600;
+  color: v.$text-primary; margin-bottom: v.$md;
+  .dark & { color: v.$dark-text; }
+}
+
+.chartCard {
+  @include m.card-light;
+  margin-bottom: v.$lg;
+  &.dark { @include m.card-dark; }
+}
+
+.bottomGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: v.$lg;
+  @include m.tablet { grid-template-columns: 1fr; }
+}
+
+.listCard {
+  @include m.card-light;
+  &.dark { @include m.card-dark; }
+}
+
+.listItem {
+  @include m.flex-between;
+  padding: v.$sm 0;
+  border-bottom: 1px solid v.$border-color;
+  font-size: v.$font-base;
+  &:last-child { border-bottom: none; }
+  .dark & { border-color: v.$dark-border; color: v.$dark-text; }
+}
+
+.badge {
+  font-size: 0.72rem; padding: 2px 8px;
+  border-radius: 20px; font-weight: 500;
+  &.active       { background: #d1fae5; color: #065f46; }
+  &.inactive     { background: #fee2e2; color: #991b1b; }
+  &.beginner     { background: #dbeafe; color: #1d5fad; }
+  &.intermediate { background: #fef3c7; color: #92400e; }
+  &.advanced     { background: #fce7f3; color: #9d174d; }
+}
+
+// User-view readonly notice banner
+.userBanner {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: v.$radius;
+  padding: v.$sm v.$md;
+  font-size: v.$font-sm;
+  color: v.$primary-dark;
+  margin-bottom: v.$lg;
+  display: flex;
+  align-items: center;
+  gap: v.$sm;
+}

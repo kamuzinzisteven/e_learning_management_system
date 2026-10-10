@@ -1,0 +1,195 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+.page { max-width: 1200px; }
+
+.topBar {
+  @include m.flex-between;
+  flex-wrap: wrap;
+  gap: v.$md;
+  margin-bottom: v.$lg;
+}
+
+.pageTitle {
+  font-size: v.$font-xl; font-weight: 700;
+  color: v.$text-primary;
+  .dark & { color: v.$dark-text; }
+}
+
+// User readonly banner
+.userBanner {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: v.$radius;
+  padding: v.$sm v.$md;
+  font-size: v.$font-sm;
+  color: v.$primary-dark;
+  margin-bottom: v.$lg;
+}
+
+.filters {
+  display: flex; gap: v.$sm;
+  flex-wrap: wrap; margin-bottom: v.$lg;
+  align-items: center;
+}
+
+.searchInput {
+  padding: 0.4rem 0.75rem;
+  border: 1px solid v.$border-color;
+  border-radius: v.$radius;
+  font-family: v.$font; font-size: v.$font-base;
+  background: v.$bg-white; color: v.$text-primary;
+  min-width: 200px;
+  &:focus { outline: none; border-color: v.$primary; }
+  &.dark  { background: v.$dark-surface; border-color: v.$dark-border; color: v.$dark-text; }
+  width: 100%;
+}
+
+.filterSelect {
+  padding: 0.4rem 0.75rem;
+  border: 1px solid v.$border-color;
+  border-radius: v.$radius;
+  font-family: v.$font; font-size: v.$font-base;
+  background: v.$bg-white; color: v.$text-primary; cursor: pointer;
+  &.dark { background: v.$dark-surface; border-color: v.$dark-border; color: v.$dark-text; }
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: v.$lg; margin-bottom: v.$lg;
+}
+
+.card {
+  background: v.$bg-white;
+  border: 1px solid v.$border-color;
+  border-radius: v.$radius-lg; overflow: hidden;
+  display: flex; flex-direction: column;
+  transition: box-shadow v.$transition, transform v.$transition;
+  &:hover { box-shadow: 0 6px 24px rgba(0,0,0,0.1); transform: translateY(-2px); }
+  &.dark  { background: v.$dark-card; border-color: v.$dark-border; }
+}
+
+.thumbnail {
+  height: 140px;
+  background: linear-gradient(135deg, v.$primary-dark, v.$primary-light);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 3rem; position: relative; overflow: hidden;
+}
+
+.thumbnailImg {
+  width: 100%; height: 100%; object-fit: cover;
+  position: absolute; inset: 0;
+}
+
+.cardBody { padding: v.$md; flex: 1; }
+
+.cardTitle {
+  font-size: v.$font-md; font-weight: 600;
+  color: v.$text-primary; margin-bottom: v.$xs;
+  @include m.truncate;
+  .dark & { color: v.$dark-text; }
+}
+
+.cardMeta { font-size: v.$font-sm; color: v.$text-muted; margin-bottom: v.$sm; }
+
+.cardRow {
+  display: flex; align-items: center;
+  justify-content: space-between; margin-top: v.$sm;
+}
+
+.progressWrap { margin-top: v.$sm; }
+
+.progressLabel {
+  display: flex; justify-content: space-between;
+  font-size: v.$font-sm; color: v.$text-muted; margin-bottom: 3px;
+}
+
+.progressBar {
+  height: 6px; background: v.$border-color;
+  border-radius: 10px; overflow: hidden;
+}
+
+.progressFill {
+  height: 100%; background: v.$primary;
+  border-radius: 10px; transition: width 0.4s ease;
+}
+
+.badge {
+  font-size: 0.72rem; padding: 2px 8px;
+  border-radius: 20px; font-weight: 500;
+  &.beginner     { background: #dbeafe; color: #1d5fad; }
+  &.intermediate { background: #fef3c7; color: #92400e; }
+  &.advanced     { background: #fce7f3; color: #9d174d; }
+}
+
+.cardActions {
+  display: flex; gap: v.$xs;
+  padding: v.$sm v.$md;
+  border-top: 1px solid v.$border-color;
+  .dark & { border-color: v.$dark-border; }
+}
+
+.btnView {
+  flex: 1; padding: 0.4rem;
+  background: v.$primary; color: white;
+  border: none; border-radius: v.$radius;
+  font-family: v.$font; font-size: v.$font-sm;
+  cursor: pointer; transition: background v.$transition;
+  &:hover { background: v.$primary-dark; }
+}
+
+.btnDelete {
+  padding: 0.4rem 0.75rem;
+  background: #fee2e2; color: #991b1b;
+  border: none; border-radius: v.$radius;
+  font-family: v.$font; font-size: v.$font-sm; cursor: pointer;
+  &:hover { background: #fecaca; }
+}
+
+.pagination {
+  display: flex; align-items: center;
+  justify-content: center; gap: v.$sm; margin-top: v.$lg;
+}
+
+.pageBtn {
+  width: 36px; height: 36px;
+  display: flex; align-items: center; justify-content: center;
+  border: 1px solid v.$border-color; border-radius: v.$radius;
+  background: v.$bg-white; cursor: pointer;
+  font-size: v.$font-base; font-family: v.$font;
+  transition: all v.$transition;
+  &:hover    { border-color: v.$primary; color: v.$primary; }
+  &.active   { background: v.$primary; color: white; border-color: v.$primary; }
+  &.dark     { background: v.$dark-surface; border-color: v.$dark-border; color: v.$dark-text; }
+  &:disabled { opacity: 0.4; cursor: not-allowed; }
+}
+
+.moduleItem {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: v.$sm v.$md;
+  border: 1px solid v.$border-color; border-radius: v.$radius;
+  margin-bottom: v.$xs; font-size: v.$font-sm;
+  background: v.$bg-light;
+}
+
+.moduleType {
+  font-size: 0.7rem; padding: 2px 6px;
+  border-radius: 10px; font-weight: 600;
+  &.video      { background: #dbeafe; color: #1d5fad; }
+  &.assignment { background: #fef3c7; color: #92400e; }
+}
+
+.uploadArea {
+  border: 2px dashed v.$border-color; border-radius: v.$radius;
+  padding: v.$lg; text-align: center; cursor: pointer;
+  transition: border-color v.$transition;
+  &:hover { border-color: v.$primary; }
+}
+
+.uploadText { font-size: v.$font-sm; color: v.$text-muted; margin-top: v.$xs; }
+
+.previewImg {
+  width: 100%; height: 120px; object-fit: cover;
+  border-radius: v.$radius; margin-top: v.$sm;
+}

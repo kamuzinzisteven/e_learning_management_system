@@ -1,0 +1,26 @@
+@use 'variables' as v;
+
+@mixin flex-center  { display:flex; align-items:center; justify-content:center; }
+@mixin flex-between { display:flex; align-items:center; justify-content:space-between; }
+@mixin flex-start   { display:flex; align-items:center; gap: v.$sm; }
+
+@mixin mobile  { @media (max-width: 768px)  { @content; } }
+@mixin tablet  { @media (max-width: 1024px) { @content; } }
+
+@mixin card-light {
+  background: v.$bg-white;
+  border: 1px solid v.$border-color;
+  border-radius: v.$radius-lg;
+  padding: v.$lg;
+}
+
+@mixin card-dark {
+  background: v.$dark-card;
+  border-color: v.$dark-border;
+}
+
+@mixin truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

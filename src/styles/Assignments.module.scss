@@ -1,0 +1,117 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+.page { max-width: 1100px; }
+
+.topBar {
+  @include m.flex-between; flex-wrap: wrap;
+  gap: v.$md; margin-bottom: v.$lg;
+}
+
+.pageTitle {
+  font-size: v.$font-xl; font-weight: 700; color: v.$text-primary;
+  .dark & { color: v.$dark-text; }
+}
+
+.userBanner {
+  background: #eff6ff; border: 1px solid #bfdbfe;
+  border-radius: v.$radius; padding: v.$sm v.$md;
+  font-size: v.$font-sm; color: v.$primary-dark; margin-bottom: v.$lg;
+}
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: v.$lg; }
+
+.card {
+  background: v.$bg-white; border: 1px solid v.$border-color;
+  border-radius: v.$radius-lg; padding: v.$lg;
+  transition: box-shadow v.$transition;
+  &:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
+  &.dark  { background: v.$dark-card; border-color: v.$dark-border; }
+}
+
+.cardTitle {
+  font-size: v.$font-md; font-weight: 600; color: v.$text-primary;
+  margin-bottom: v.$xs;
+  .dark & { color: v.$dark-text; }
+}
+
+.cardMeta { font-size: v.$font-sm; color: v.$text-muted; margin-bottom: v.$sm; }
+
+.cardDesc {
+  font-size: v.$font-sm; color: v.$text-secondary;
+  margin-bottom: v.$md; line-height: 1.5;
+  .dark & { color: v.$dark-muted; }
+}
+
+.subTitle {
+  font-size: v.$font-base; font-weight: 600; color: v.$text-primary;
+  margin-bottom: v.$sm;
+  .dark & { color: v.$dark-text; }
+}
+
+.subItem {
+  @include m.flex-between;
+  padding: v.$xs 0; border-bottom: 1px solid v.$border-color;
+  font-size: v.$font-sm;
+  &:last-child { border-bottom: none; }
+  .dark & { border-color: v.$dark-border; color: v.$dark-text; }
+}
+
+.subActions { display: flex; align-items: center; gap: v.$xs; }
+
+.gradeInput {
+  width: 68px; padding: 2px 6px;
+  border: 1px solid v.$border-color; border-radius: v.$radius;
+  font-family: v.$font; font-size: v.$font-sm;
+  &.dark { background: v.$dark-surface; border-color: v.$dark-border; color: v.$dark-text; }
+}
+
+.gradeBtn {
+  padding: 2px 8px; background: v.$primary; color: white;
+  border: none; border-radius: v.$radius;
+  font-size: v.$font-sm; cursor: pointer;
+  &:hover { background: v.$primary-dark; }
+}
+
+.badge {
+  font-size: 0.7rem; padding: 2px 7px;
+  border-radius: 20px; font-weight: 500;
+  &.graded    { background: #d1fae5; color: #065f46; }
+  &.submitted { background: #fef3c7; color: #92400e; }
+}
+
+.submitBtn {
+  margin-top: v.$md; width: 100%; padding: 0.5rem;
+  background: v.$primary; color: white; border: none;
+  border-radius: v.$radius; font-family: v.$font;
+  font-size: v.$font-base; cursor: pointer;
+  transition: background v.$transition;
+  &:hover { background: v.$primary-dark; }
+}
+
+.uploadArea {
+  border: 2px dashed v.$border-color; border-radius: v.$radius-lg;
+  padding: v.$lg; text-align: center; cursor: pointer;
+  transition: border-color v.$transition;
+  &:hover { border-color: v.$primary; }
+  &.dark  { border-color: v.$dark-border; }
+}
+
+.uploadIcon { font-size: 2rem; margin-bottom: v.$xs; }
+.uploadText { font-size: v.$font-sm; color: v.$text-muted; }
+
+.fileInfo {
+  @include m.flex-between;
+  margin-top: v.$sm; padding: v.$sm;
+  background: v.$bg-light; border-radius: v.$radius;
+  font-size: v.$font-sm;
+  .dark & { background: v.$dark-surface; color: v.$dark-text; }
+}
+
+.previewImg {
+  width: 100%; max-height: 200px; object-fit: contain;
+  border-radius: v.$radius; margin-top: v.$sm;
+}
+
+.errorText   { color: v.$danger;  font-size: v.$font-sm; margin-top: v.$xs; }
+.successText { color: v.$success; font-size: v.$font-sm; margin-top: v.$xs; }

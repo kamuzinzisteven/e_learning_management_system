@@ -1,0 +1,22 @@
+@use 'variables' as v;
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: v.$font;
+  font-size: v.$font-base;
+  color: v.$text-primary;
+  background: v.$bg-light;
+  line-height: 1.6;
+  transition: background v.$transition, color v.$transition;
+}
+
+body.dark { background: v.$dark-bg; color: v.$dark-text; }
+
+a { text-decoration: none; color: inherit; }
+img { max-width: 100%; display: block; }
+
+::-webkit-scrollbar       { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: v.$border-color; border-radius: 10px; }

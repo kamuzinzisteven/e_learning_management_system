@@ -1,0 +1,72 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+.sidebar {
+  position: fixed;
+  top: 0; left: 0;
+  height: 100vh;
+  width: v.$sidebar-width;
+  background: v.$sidebar-bg;
+  color: rgba(255,255,255,0.75);
+  display: flex; flex-direction: column;
+  z-index: 200; overflow: hidden;
+  transition: width v.$transition;
+
+  &.collapsed { width: v.$sidebar-collapsed; }
+
+  @include m.mobile {
+    transform: translateX(-100%);
+    width: v.$sidebar-width !important;
+    transition: transform v.$transition;
+    &.mobileOpen { transform: translateX(0); box-shadow: 4px 0 20px rgba(0,0,0,0.4); }
+  }
+}
+
+.overlay {
+  display: none;
+  @include m.mobile {
+    display: block; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.5); z-index: 199;
+  }
+}
+
+.brand {
+  display: flex; align-items: center; gap: v.$sm;
+  padding: v.$lg; min-height: v.$header-height;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  flex-shrink: 0;
+}
+
+.brandIcon {
+  width: 36px; height: 36px;
+  background: v.$primary-light;
+  border-radius: v.$radius;
+  @include m.flex-center; flex-shrink: 0; font-size: 1.1rem;
+}
+
+.brandName { font-size: v.$font-lg; font-weight: 700; color: white; white-space: nowrap; }
+
+.nav { flex: 1; padding: v.$md 0; overflow-y: auto; overflow-x: hidden; }
+
+.navItem {
+  display: flex; align-items: center; gap: v.$md;
+  padding: 0.7rem v.$lg;
+  cursor: pointer; color: rgba(255,255,255,0.7);
+  text-decoration: none;
+  border-left: 3px solid transparent;
+  transition: background v.$transition, color v.$transition;
+  white-space: nowrap;
+
+  &:hover { background: rgba(255,255,255,0.08); color: white; }
+  &.active { background: rgba(46,128,224,0.2); border-left-color: v.$primary-light; color: white; }
+}
+
+.navIcon  { font-size: 1.1rem; flex-shrink: 0; width: 20px; text-align: center; }
+.navLabel { font-size: v.$font-base; font-weight: 500; }
+
+.footer {
+  padding: v.$md v.$lg;
+  border-top: 1px solid rgba(255,255,255,0.08);
+  font-size: v.$font-sm; color: rgba(255,255,255,0.3);
+  white-space: nowrap;
+}

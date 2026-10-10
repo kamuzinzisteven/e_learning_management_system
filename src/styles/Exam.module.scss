@@ -1,0 +1,930 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+// ── Page wrapper ──────────────────────────────────
+.page { max-width: 900px; }
+
+.pageTitle {
+  font-size: v.$font-xl;
+  font-weight: 700;
+  color: v.$text-primary;
+  margin-bottom: v.$lg;
+  .dark & { color: v.$dark-text; }
+}
+
+// ── Exam list cards (course selection) ────────────
+.examGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: v.$lg;
+}
+
+.examCard {
+  background: v.$bg-white;
+  border: 1.5px solid v.$border-color;
+  border-radius: v.$radius-lg;
+  padding: v.$lg;
+  transition: box-shadow v.$transition, transform v.$transition, border-color v.$transition;
+  cursor: pointer;
+
+  &:hover {
+    box-shadow: 0 6px 24px rgba(0,0,0,0.1);
+    transform: translateY(-3px);
+    border-color: v.$primary;
+  }
+
+  &.dark {
+    background: v.$dark-card;
+    border-color: v.$dark-border;
+    &:hover { border-color: v.$primary-light; }
+  }
+}
+
+.examCardIcon { font-size: 2.5rem; margin-bottom: v.$sm; }
+
+.examCardTitle {
+  font-size: v.$font-md;
+  font-weight: 700;
+  color: v.$text-primary;
+  margin-bottom: v.$xs;
+  .dark & { color: v.$dark-text; }
+}
+
+.examCardMeta {
+  font-size: v.$font-sm;
+  color: v.$text-muted;
+  margin-bottom: v.$md;
+  line-height: 1.6;
+}
+
+.startBtn {
+  width: 100%;
+  padding: 0.6rem;
+  background: v.$primary;
+  color: white;
+  border: none;
+  border-radius: v.$radius;
+  font-family: v.$font;
+  font-size: v.$font-base;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background v.$transition;
+  &:hover { background: v.$primary-dark; }
+}
+
+// Score badge on exam card (after completing)
+.scoreBadge {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 20px;
+  margin-bottom: v.$sm;
+  &.pass { background: #d1fae5; color: #065f46; }
+  &.fail { background: #fee2e2; color: #991b1b; }
+}
+
+// ── EXAM SCREEN ───────────────────────────────────
+.examScreen {
+  background: v.$bg-white;
+  border: 1px solid v.$border-color;
+  border-radius: v.$radius-lg;
+  overflow: hidden;
+  &.dark { background: v.$dark-card; border-color: v.$dark-border; }
+}
+
+// Header bar with title + timer
+.examHeader {
+  background: v.$primary;
+  color: white;
+  padding: v.$md v.$lg;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: v.$sm;
+}
+
+.examTitle {
+  font-size: v.$font-lg;
+  font-weight: 700;
+}
+
+// Timer display
+.timer {
+  display: flex;
+  align-items: center;
+  gap: v.$xs;
+  font-family: monospace;
+  font-size: v.$font-lg;
+  font-weight: 700;
+  background: rgba(255,255,255,0.15);
+  padding: v.$xs v.$md;
+  border-radius: v.$radius;
+
+  &.warning {
+    background: rgba(239,68,68,0.25);
+    animation: pulse 1s infinite;
+  }
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.6; }
+}
+
+// Progress bar across top
+.progressStrip {
+  height: 5px;
+  background: v.$border-color;
+  .dark & { background: v.$dark-border; }
+}
+
+.progressStripFill {
+  height: 100%;
+  background: v.$primary;
+  transition: width 0.3s ease;
+}
+
+// Question counter "Q 3 of 10"
+.questionCounter {
+  padding: v.$md v.$lg v.$xs;
+  font-size: v.$font-sm;
+  color: v.$text-muted;
+  font-weight: 600;
+  .dark & { color: v.$dark-muted; }
+}
+
+// Question body
+.questionBody {
+  padding: v.$xs v.$lg v.$lg;
+}
+
+.questionText {
+  font-size: v.$font-lg;
+  font-weight: 600;
+  color: v.$text-primary;
+  margin-bottom: v.$lg;
+  line-height: 1.5;
+  .dark & { color: v.$dark-text; }
+}
+
+// Options list
+.optionsList {
+  display: flex;
+  flex-direction: column;
+  gap: v.$sm;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: v.$md;
+  padding: v.$md;
+  border: 2px solid v.$border-color;
+  border-radius: v.$radius;
+  cursor: pointer;
+  transition: all v.$transition;
+  background: v.$bg-white;
+
+  &:hover {
+    border-color: v.$primary;
+    background: #eff6ff;
+  }
+
+  &.selected {
+    border-color: v.$primary;
+    background: #eff6ff;
+  }
+
+  // After answering — review states
+  &.correct {
+    border-color: v.$success;
+    background: #d1fae5;
+  }
+
+  &.wrong {
+    border-color: v.$danger;
+    background: #fee2e2;
+  }
+
+  &.correctAnswer {
+    border-color: v.$success;
+    background: #d1fae5;
+    border-width: 2px;
+  }
+
+  .dark & {
+    background: v.$dark-surface;
+    border-color: v.$dark-border;
+    color: v.$dark-text;
+
+    &:hover     { border-color: v.$primary-light; background: rgba(46,128,224,0.1); }
+    &.selected  { border-color: v.$primary-light; background: rgba(46,128,224,0.15); }
+    &.correct   { border-color: v.$success; background: rgba(16,185,129,0.15); }
+    &.wrong     { border-color: v.$danger;  background: rgba(239,68,68,0.15); }
+    &.correctAnswer { border-color: v.$success; background: rgba(16,185,129,0.15); }
+  }
+}
+
+// Letter bubble (A, B, C, D)
+.optionLetter {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: v.$bg-light;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: v.$font-sm;
+  color: v.$text-secondary;
+  flex-shrink: 0;
+  transition: all v.$transition;
+
+  .selected & { background: v.$primary; color: white; }
+  .correct  & { background: v.$success;  color: white; }
+  .wrong    & { background: v.$danger;   color: white; }
+  .correctAnswer & { background: v.$success; color: white; }
+
+  .dark .option & { background: v.$dark-border; color: v.$dark-muted; }
+}
+
+.optionText {
+  font-size: v.$font-base;
+  flex: 1;
+  color: v.$text-primary;
+  .dark & { color: v.$dark-text; }
+}
+
+.optionIcon {
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+
+// Navigation footer
+.examFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: v.$md v.$lg;
+  border-top: 1px solid v.$border-color;
+  flex-wrap: wrap;
+  gap: v.$sm;
+  .dark & { border-color: v.$dark-border; }
+}
+
+.btnPrev, .btnNext, .btnSubmit {
+  padding: 0.55rem 1.4rem;
+  border-radius: v.$radius;
+  font-family: v.$font;
+  font-size: v.$font-base;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: all v.$transition;
+}
+
+.btnPrev {
+  background: v.$bg-light;
+  color: v.$text-secondary;
+  border: 1px solid v.$border-color;
+  &:hover { background: v.$border-color; }
+  &:disabled { opacity: 0.4; cursor: not-allowed; }
+  .dark & { background: v.$dark-surface; border-color: v.$dark-border; color: v.$dark-muted; }
+}
+
+.btnNext {
+  background: v.$primary;
+  color: white;
+  &:hover { background: v.$primary-dark; }
+  &:disabled { opacity: 0.4; cursor: not-allowed; }
+}
+
+.btnSubmit {
+  background: v.$success;
+  color: white;
+  &:hover { background: #059669; }
+}
+
+// Question dots navigator
+.dotNav {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid v.$border-color;
+  background: v.$bg-white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all v.$transition;
+  color: v.$text-muted;
+
+  &.answered { background: v.$primary; border-color: v.$primary; color: white; }
+  &.current  { border-color: v.$primary; color: v.$primary; }
+
+  .dark & { background: v.$dark-surface; border-color: v.$dark-border; color: v.$dark-muted; }
+}
+
+// ── RESULTS SCREEN ────────────────────────────────
+.resultsScreen {
+  background: v.$bg-white;
+  border: 1px solid v.$border-color;
+  border-radius: v.$radius-lg;
+  overflow: hidden;
+  &.dark { background: v.$dark-card; border-color: v.$dark-border; }
+}
+
+.resultsHeader {
+  padding: v.$xl;
+  text-align: center;
+  border-bottom: 1px solid v.$border-color;
+  .dark & { border-color: v.$dark-border; }
+}
+
+.resultsTrophy { font-size: 4rem; margin-bottom: v.$sm; }
+
+.resultsTitle {
+  font-size: v.$font-xl;
+  font-weight: 800;
+  margin-bottom: v.$xs;
+  &.pass { color: v.$success; }
+  &.fail { color: v.$danger; }
+}
+
+.resultsSubtitle {
+  font-size: v.$font-base;
+  color: v.$text-muted;
+}
+
+// Score circle
+.scoreCircle {
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  border: 6px solid;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: v.$lg auto;
+
+  &.pass { border-color: v.$success; }
+  &.fail { border-color: v.$danger; }
+}
+
+.scoreNum {
+  font-size: 1.8rem;
+  font-weight: 800;
+  line-height: 1;
+  &.pass { color: v.$success; }
+  &.fail { color: v.$danger; }
+}
+
+.scoreLabel { font-size: 0.75rem; color: v.$text-muted; }
+
+// Stats row
+.statsRow {
+  display: flex;
+  justify-content: center;
+  gap: v.$xl;
+  padding: v.$lg;
+  flex-wrap: wrap;
+}
+
+.statItem { text-align: center; }
+
+.statNum {
+  font-size: v.$font-xl;
+  font-weight: 800;
+  color: v.$text-primary;
+  .dark & { color: v.$dark-text; }
+}
+
+.statLabel {
+  font-size: v.$font-sm;
+  color: v.$text-muted;
+}
+
+// Review section
+.reviewSection {
+  padding: v.$lg;
+  border-top: 1px solid v.$border-color;
+  .dark & { border-color: v.$dark-border; }
+}
+
+.reviewTitle {
+  font-size: v.$font-lg;
+  font-weight: 700;
+  color: v.$text-primary;
+  margin-bottom: v.$lg;
+  .dark & { color: v.$dark-text; }
+}
+
+.reviewItem {
+  border: 1px solid v.$border-color;
+  border-radius: v.$radius;
+  margin-bottom: v.$md;
+  overflow: hidden;
+  .dark & { border-color: v.$dark-border; }
+}
+
+.reviewItemHeader {
+  display: flex;
+  align-items: flex-start;
+  gap: v.$sm;
+  padding: v.$md;
+  cursor: pointer;
+  transition: background v.$transition;
+  &:hover { background: v.$bg-light; }
+  .dark &:hover { background: v.$dark-bg; }
+}
+
+.reviewItemNum {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  flex-shrink: 0;
+  color: white;
+  &.correct { background: v.$success; }
+  &.wrong   { background: v.$danger; }
+}
+
+.reviewItemQuestion {
+  flex: 1;
+  font-size: v.$font-base;
+  font-weight: 600;
+  color: v.$text-primary;
+  line-height: 1.4;
+  .dark & { color: v.$dark-text; }
+}
+
+.reviewItemStatus {
+  font-size: v.$font-sm;
+  font-weight: 700;
+  flex-shrink: 0;
+  &.correct { color: v.$success; }
+  &.wrong   { color: v.$danger; }
+}
+
+.reviewItemBody {
+  padding: v.$sm v.$md v.$md;
+  border-top: 1px solid v.$border-color;
+  background: v.$bg-light;
+  .dark & { border-color: v.$dark-border; background: v.$dark-bg; }
+}
+
+.reviewAnswerRow {
+  display: flex;
+  gap: v.$sm;
+  align-items: flex-start;
+  margin-bottom: v.$xs;
+  font-size: v.$font-sm;
+}
+
+.reviewAnswerLabel {
+  font-weight: 700;
+  flex-shrink: 0;
+  &.your    { color: v.$danger; }
+  &.correct { color: v.$success; }
+}
+
+.reviewAnswerText {
+  color: v.$text-secondary;
+  .dark & { color: v.$dark-muted; }
+}
+
+.explanationBox {
+  margin-top: v.$sm;
+  padding: v.$sm v.$md;
+  background: #eff6ff;
+  border-left: 3px solid v.$primary;
+  border-radius: 0 v.$radius v.$radius 0;
+  font-size: v.$font-sm;
+  color: v.$primary-dark;
+  line-height: 1.6;
+
+  .dark & { background: rgba(29,95,173,0.15); color: v.$primary-light; }
+}
+
+// Action buttons at bottom of results
+.resultsActions {
+  display: flex;
+  gap: v.$sm;
+  justify-content: center;
+  padding: v.$lg;
+  border-top: 1px solid v.$border-color;
+  flex-wrap: wrap;
+  .dark & { border-color: v.$dark-border; }
+}
+
+.btnRetake {
+  padding: 0.6rem 1.8rem;
+  background: v.$primary;
+  color: white;
+  border: none;
+  border-radius: v.$radius;
+  font-family: v.$font;
+  font-size: v.$font-base;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background v.$transition;
+  &:hover { background: v.$primary-dark; }
+}
+
+.btnBack {
+  padding: 0.6rem 1.8rem;
+  background: v.$bg-light;
+  color: v.$text-secondary;
+  border: 1px solid v.$border-color;
+  border-radius: v.$radius;
+  font-family: v.$font;
+  font-size: v.$font-base;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background v.$transition;
+  &:hover { background: v.$border-color; }
+  .dark & { background: v.$dark-surface; border-color: v.$dark-border; color: v.$dark-muted; }
+}
+
+// ── Unanswered warning ────────────────────────────
+.warningBox {
+  background: #fef3c7;
+  border: 1px solid #fcd34d;
+  border-radius: v.$radius;
+  padding: v.$sm v.$md;
+  font-size: v.$font-sm;
+  color: #92400e;
+  margin-bottom: v.$md;
+}
+
+// ════════════════════════════════════════════════
+// ADMIN EXAM MANAGEMENT STYLES
+// ════════════════════════════════════════════════
+
+// Tab switcher (Take Exam / Manage Exams)
+.tabRow {
+  display: flex;
+  gap: 0;
+  margin-bottom: v.$lg;
+  border: 1px solid v.$border-color;
+  border-radius: v.$radius;
+  overflow: hidden;
+  width: fit-content;
+
+  .dark & { border-color: v.$dark-border; }
+}
+
+.tab {
+  padding: 0.55rem 1.4rem;
+  background: v.$bg-white;
+  color: v.$text-secondary;
+  border: none;
+  font-family: v.$font;
+  font-size: v.$font-base;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all v.$transition;
+
+  &.active {
+    background: v.$primary;
+    color: white;
+    font-weight: 600;
+  }
+
+  &:hover:not(.active) {
+    background: v.$bg-light;
+  }
+
+  .dark & {
+    background: v.$dark-surface;
+    color: v.$dark-muted;
+    &.active { background: v.$primary; color: white; }
+    &:hover:not(.active) { background: v.$dark-bg; }
+  }
+}
+
+// Exam selector for management
+.manageExamSelect {
+  padding: 0.5rem 0.85rem;
+  border: 1px solid v.$border-color;
+  border-radius: v.$radius;
+  font-family: v.$font;
+  font-size: v.$font-base;
+  background: v.$bg-white;
+  color: v.$text-primary;
+  min-width: 280px;
+  cursor: pointer;
+  margin-bottom: v.$lg;
+
+  &:focus { outline: none; border-color: v.$primary; }
+  .dark & { background: v.$dark-surface; border-color: v.$dark-border; color: v.$dark-text; }
+}
+
+// Management panel card
+.manageCard {
+  background: v.$bg-white;
+  border: 1px solid v.$border-color;
+  border-radius: v.$radius-lg;
+  overflow: hidden;
+  margin-bottom: v.$lg;
+
+  .dark & { background: v.$dark-card; border-color: v.$dark-border; }
+}
+
+.manageCardHeader {
+  background: v.$primary;
+  color: white;
+  padding: v.$md v.$lg;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: v.$sm;
+}
+
+.manageCardTitle {
+  font-size: v.$font-lg;
+  font-weight: 700;
+}
+
+// Time limit editor row
+.timeLimitRow {
+  display: flex;
+  align-items: center;
+  gap: v.$md;
+  padding: v.$lg;
+  border-bottom: 1px solid v.$border-color;
+  flex-wrap: wrap;
+  .dark & { border-color: v.$dark-border; }
+}
+
+.timeLimitLabel {
+  font-size: v.$font-base;
+  font-weight: 600;
+  color: v.$text-primary;
+  .dark & { color: v.$dark-text; }
+}
+
+.timeLimitInput {
+  width: 80px;
+  padding: 0.4rem 0.6rem;
+  border: 1.5px solid v.$border-color;
+  border-radius: v.$radius;
+  font-family: v.$font;
+  font-size: v.$font-base;
+  text-align: center;
+  color: v.$text-primary;
+  background: v.$bg-white;
+
+  &:focus { outline: none; border-color: v.$primary; }
+  .dark & { background: v.$dark-surface; border-color: v.$dark-border; color: v.$dark-text; }
+}
+
+.timeLimitNote {
+  font-size: v.$font-sm;
+  color: v.$text-muted;
+}
+
+.saveTimeBtn {
+  padding: 0.4rem 1rem;
+  background: v.$success;
+  color: white;
+  border: none;
+  border-radius: v.$radius;
+  font-family: v.$font;
+  font-size: v.$font-sm;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background v.$transition;
+  &:hover { background: #059669; }
+}
+
+// Questions list in admin
+.questionsList {
+  padding: v.$md;
+}
+
+.questionManageItem {
+  border: 1px solid v.$border-color;
+  border-radius: v.$radius;
+  margin-bottom: v.$md;
+  overflow: hidden;
+
+  .dark & { border-color: v.$dark-border; }
+}
+
+.questionManageHeader {
+  display: flex;
+  align-items: center;
+  gap: v.$sm;
+  padding: v.$sm v.$md;
+  background: v.$bg-light;
+  cursor: pointer;
+  transition: background v.$transition;
+
+  &:hover { background: v.$border-color; }
+  .dark & { background: v.$dark-bg; &:hover { background: v.$dark-border; } }
+}
+
+.questionNum {
+  width: 26px;
+  height: 26px;
+  background: v.$primary;
+  color: white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.questionPreview {
+  flex: 1;
+  font-size: v.$font-sm;
+  font-weight: 600;
+  color: v.$text-primary;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  .dark & { color: v.$dark-text; }
+}
+
+.editChevron {
+  font-size: v.$font-sm;
+  color: v.$text-muted;
+  flex-shrink: 0;
+}
+
+// Edit form inside question item
+.questionEditForm {
+  padding: v.$md;
+  border-top: 1px solid v.$border-color;
+  display: flex;
+  flex-direction: column;
+  gap: v.$md;
+  .dark & { border-color: v.$dark-border; }
+}
+
+.editLabel {
+  font-size: v.$font-sm;
+  font-weight: 600;
+  color: v.$text-secondary;
+  margin-bottom: v.$xs;
+  display: block;
+  .dark & { color: v.$dark-muted; }
+}
+
+.editInput {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1.5px solid v.$border-color;
+  border-radius: v.$radius;
+  font-family: v.$font;
+  font-size: v.$font-base;
+  color: v.$text-primary;
+  background: v.$bg-white;
+  resize: vertical;
+
+  &:focus { outline: none; border-color: v.$primary; }
+  .dark & { background: v.$dark-surface; border-color: v.$dark-border; color: v.$dark-text; }
+}
+
+// Options edit grid
+.optionsEditGrid {
+  display: flex;
+  flex-direction: column;
+  gap: v.$sm;
+}
+
+.optionEditRow {
+  display: flex;
+  align-items: center;
+  gap: v.$sm;
+}
+
+.optionEditLetter {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: v.$bg-light;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: v.$font-sm;
+  font-weight: 700;
+  color: v.$text-secondary;
+  flex-shrink: 0;
+
+  &.isCorrect { background: v.$success; color: white; }
+  .dark & { background: v.$dark-border; color: v.$dark-muted; }
+}
+
+.optionEditInput {
+  flex: 1;
+  padding: 0.4rem 0.6rem;
+  border: 1.5px solid v.$border-color;
+  border-radius: v.$radius;
+  font-family: v.$font;
+  font-size: v.$font-base;
+  color: v.$text-primary;
+  background: v.$bg-white;
+
+  &:focus { outline: none; border-color: v.$primary; }
+  &.isCorrect { border-color: v.$success; background: #d1fae5; }
+  .dark & {
+    background: v.$dark-surface;
+    border-color: v.$dark-border;
+    color: v.$dark-text;
+    &.isCorrect { background: rgba(16,185,129,0.15); border-color: v.$success; }
+  }
+}
+
+.setCorrectBtn {
+  padding: 3px 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  border: 1px solid v.$border-color;
+  border-radius: v.$radius;
+  background: v.$bg-white;
+  color: v.$text-muted;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all v.$transition;
+
+  &.active { background: v.$success; color: white; border-color: v.$success; }
+  &:hover:not(.active) { border-color: v.$success; color: v.$success; }
+  .dark & { background: v.$dark-surface; border-color: v.$dark-border; color: v.$dark-muted; }
+}
+
+// Explanation edit
+.explanationInput {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1.5px solid v.$border-color;
+  border-radius: v.$radius;
+  font-family: v.$font;
+  font-size: v.$font-sm;
+  color: v.$text-primary;
+  background: v.$bg-white;
+  resize: vertical;
+  min-height: 70px;
+
+  &:focus { outline: none; border-color: v.$primary; }
+  .dark & { background: v.$dark-surface; border-color: v.$dark-border; color: v.$dark-text; }
+}
+
+// Save question button
+.saveQuestionBtn {
+  align-self: flex-end;
+  padding: 0.45rem 1.2rem;
+  background: v.$primary;
+  color: white;
+  border: none;
+  border-radius: v.$radius;
+  font-family: v.$font;
+  font-size: v.$font-sm;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background v.$transition;
+  &:hover { background: v.$primary-dark; }
+}
+
+// Saved confirmation flash
+.savedFlash {
+  color: v.$success;
+  font-size: v.$font-sm;
+  font-weight: 600;
+  align-self: center;
+}
+
+// Admin notice banner
+.adminNoticeBanner {
+  background: #fef3c7;
+  border: 1px solid #fcd34d;
+  border-radius: v.$radius;
+  padding: v.$sm v.$md;
+  font-size: v.$font-sm;
+  color: #92400e;
+  margin-bottom: v.$lg;
+  display: flex;
+  align-items: center;
+  gap: v.$sm;
+}
