@@ -40,13 +40,14 @@ export function NotificationsProvider({ children }) {
     ).length
   }, [currentEmail, userNotifications])
 
-  function addNotification({ title, message, type = 'general', recipients = ['all'] }) {
+  function addNotification({ title, message, type = 'general', recipients = ['all'], link = '' }) {
     setNotifications(prev => [
       {
         id: Date.now(),
         title,
         message,
         type,
+        link,
         recipients,
         createdAt: new Date().toISOString(),
         readBy: [],

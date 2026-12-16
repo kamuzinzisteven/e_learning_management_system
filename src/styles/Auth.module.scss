@@ -80,6 +80,27 @@
 
 .group { display: flex; flex-direction: column; gap: v.$xs; }
 
+.passwordWrap {
+  position: relative;
+
+  .input { padding-right: 4.25rem; }
+}
+
+.passwordToggle {
+  position: absolute;
+  top: 50%;
+  right: 0.75rem;
+  transform: translateY(-50%);
+  border: 0;
+  padding: 0.25rem;
+  background: transparent;
+  color: v.$primary;
+  font: inherit;
+  font-size: v.$font-sm;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 .label {
   font-size: v.$font-sm;
   font-weight: 600;

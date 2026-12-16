@@ -1,7 +1,8 @@
 import React, { useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { useAuth }  from '../context/AuthContext'
-import { teachers as initial } from '../data/mockData'
+import useApiData from '../hooks/useApiData'
+import { apiRequest } from '../api'
 import { isValidPersonName, sanitizePersonNameInput } from '../utils/validation'
 import styles from '../styles/Teachers.module.scss'
 
@@ -12,8 +13,13 @@ import DialogActions from '@mui/material/DialogActions'
 import Button        from '@mui/material/Button'
 import TextField     from '@mui/material/TextField'
 import MenuItem      from '@mui/material/MenuItem'
+import InputAdornment from '@mui/material/InputAdornment'
+import IconButton from '@mui/material/IconButton'
+import Alert from '@mui/material/Alert'
+import Visibility from '@mui/icons-material/Visibility'
+import VisibilityOff from '@mui/icons-material/VisibilityOff'
 
-const emptyForm = { name:'', email:'', subject:'', status:'Active' }
+const emptyForm = { name:'', email:'', password:'', subject:'', status:'Active' }
 
 function validateForm(f) {
   const e = {}
@@ -23,6 +29,7 @@ function validateForm(f) {
   if (!f.email.trim())   e.email   = 'Email is required'
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email))
     e.email = 'Enter a valid email address'
+  if (!f.password || f.password.length < 8) e.password = 'Password must be at least 8 characters'
   return e
 }
 
@@ -34,7 +41,7 @@ export default function Teachers() {
   const { darkMode } = useTheme()
   const { isAdmin }  = useAuth()
 
-  const [teachers, setTeachers] = useState(initial)
+  const { data: teachers, loading, error, reload: reloadTeachers } = useApiData('/users?role=Teacher', [])
   const [search, setSearch]     = useState('')
 
   const [addOpen, setAddOpen] = useState(false)
@@ -43,21 +50,28 @@ export default function Teachers() {
 
   const [viewTeacher, setViewTeacher] = useState(null)
   const [deleteId,    setDeleteId]    = useState(null)
+  const [serverError, setServerError] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
 
   function handleField(f, v) {
     setForm(prev => ({ ...prev, [f]: v }))
     setErrors(prev => ({ ...prev, [f]: '' }))
   }
 
-  function handleAdd() {
+  async function handleAdd() {
     const errs = validateForm(form)
     if (Object.keys(errs).length > 0) { setErrors(errs); return }
-    setTeachers(prev => [...prev, {
-      id: Date.now(), ...form,
-      courses: 0, students: 0, rating: 0,
-      joinDate: new Date().toISOString().slice(0,10),
-    }])
-    setAddOpen(false); setForm(emptyForm); setErrors({})
+    try {
+      setServerError('')
+      await apiRequest('/users', {
+        method: 'POST',
+        body: JSON.stringify({ ...form, role: 'Teacher' }),
+      })
+      await reloadTeachers()
+      setAddOpen(false); setForm(emptyForm); setErrors({})
+    } catch (requestError) {
+      setServerError(requestError.message)
+    }
   }
 
   const filtered = teachers.filter(t =>
@@ -76,7 +90,9 @@ export default function Teachers() {
         )}
       </div>
 
-      
+      {serverError && <Alert severity="error">{serverError}</Alert>}
+      {error && <Alert severity="error">{error}</Alert>}
+      {loading && <p>Loading teachers...</p>}
 
       <div className={styles.filters}>
         <input className={[styles.searchInput, darkMode ? styles.dark : ''].join(' ')}
@@ -130,6 +146,21 @@ export default function Teachers() {
           <TextField fullWidth margin="dense" label="Email Address" required type="email"
             value={form.email} onChange={e => handleField('email', e.target.value)}
             error={!!errors.email} helperText={errors.email} />
+          <TextField fullWidth margin="dense" label="Initial Password" required
+            type={showPassword ? 'text' : 'password'}
+            value={form.password} onChange={e => handleField('password', e.target.value)}
+            error={!!errors.password} helperText={errors.password || 'At least 8 characters'}
+            autoComplete="new-password"
+            InputProps={{
+              endAdornment: (
+                <InputAdornment position="end">
+                  <IconButton aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    onClick={() => setShowPassword(value => !value)} edge="end">
+                    {showPassword ? <VisibilityOff /> : <Visibility />}
+                  </IconButton>
+                </InputAdornment>
+              ),
+            }} />
           <TextField fullWidth margin="dense" label="Subject / Expertise" required
             value={form.subject} onChange={e => handleField('subject', e.target.value)}
             error={!!errors.subject} helperText={errors.subject} />
@@ -171,7 +202,16 @@ export default function Teachers() {
         <DialogActions>
           <Button onClick={() => setDeleteId(null)}>Cancel</Button>
           <Button color="error" variant="contained"
-            onClick={() => { setTeachers(p => p.filter(t => t.id !== deleteId)); setDeleteId(null) }}>
+            onClick={async () => {
+              try {
+                setServerError('')
+                await apiRequest(`/users/${deleteId}`, { method: 'DELETE' })
+                await reloadTeachers()
+                setDeleteId(null)
+              } catch (requestError) {
+                setServerError(requestError.message)
+              }
+            }}>
             Delete
           </Button>
         </DialogActions>

@@ -1,9 +1,8 @@
 import React from 'react'
 import { useTheme } from '../context/ThemeContext'
-import {
-  progressData, popularityData, completionData, instructorActivity,
-} from '../data/mockData'
+import useApiData from '../hooks/useApiData'
 import styles from '../styles/Analytics.module.scss'
+import Alert from '@mui/material/Alert'
 
 import {
   LineChart,  Line,
@@ -17,9 +16,18 @@ const PIE_COLORS = ['#1d5fad','#10b981','#f59e0b','#ef4444','#8b5cf6','#0e7490']
 
 export default function Analytics() {
   const { darkMode } = useTheme()
+  const { data, loading, error } = useApiData('/analytics', {
+    progress: [],
+    popularity: [],
+    completion: [],
+    instructorActivity: [],
+  })
   const d     = darkMode
   const axis  = d ? '#94a3b8' : '#475569'
   const grid  = d ? '#334155' : '#e2e8f0'
+
+  if (loading) return <div className={styles.page}>Loading analytics...</div>
+  if (error) return <div className={styles.page}><Alert severity="error">{error}</Alert></div>
 
   return (
     <div className={styles.page}>
@@ -32,15 +40,12 @@ export default function Analytics() {
           <div className={styles.cardTitle}>Student Progress Curves</div>
           <div className={styles.cardSub}>Monthly progress % per student</div>
           <ResponsiveContainer width="100%" height={260}>
-            <LineChart data={progressData}>
+            <LineChart data={data.progress}>
               <CartesianGrid strokeDasharray="3 3" stroke={grid} />
               <XAxis dataKey="month" stroke={axis} />
               <YAxis stroke={axis} unit="%" />
               <Tooltip /><Legend />
-              <Line type="monotone" dataKey="kwame"  name="Kwame"  stroke="#1d5fad" strokeWidth={2} dot={{ r:3 }} />
-              <Line type="monotone" dataKey="amina"  name="Amina"  stroke="#10b981" strokeWidth={2} dot={{ r:3 }} />
-              <Line type="monotone" dataKey="james"  name="James"  stroke="#f59e0b" strokeWidth={2} dot={{ r:3 }} />
-              <Line type="monotone" dataKey="carlos" name="Carlos" stroke="#ef4444" strokeWidth={2} dot={{ r:3 }} />
+              <Line type="monotone" dataKey="progress" name="Average grade" stroke="#1d5fad" strokeWidth={2} dot={{ r:3 }} />
             </LineChart>
           </ResponsiveContainer>
         </div>
@@ -50,7 +55,7 @@ export default function Analytics() {
           <div className={styles.cardTitle}>Course Popularity</div>
           <div className={styles.cardSub}>Enrolled students per course</div>
           <ResponsiveContainer width="100%" height={240}>
-            <BarChart data={popularityData} margin={{ bottom: 20 }}>
+            <BarChart data={data.popularity} margin={{ bottom: 20 }}>
               <CartesianGrid strokeDasharray="3 3" stroke={grid} />
               <XAxis dataKey="name" stroke={axis} tick={{ fontSize:11 }} angle={-15} textAnchor="end" interval={0} />
               <YAxis stroke={axis} />
@@ -66,10 +71,10 @@ export default function Analytics() {
           <div className={styles.cardSub}>Completion % per course</div>
           <ResponsiveContainer width="100%" height={240}>
             <PieChart>
-              <Pie data={completionData} dataKey="rate" nameKey="name"
+              <Pie data={data.completion} dataKey="rate" nameKey="name"
                 cx="50%" cy="50%" outerRadius={80}
                 label={({ rate }) => `${rate}%`}>
-                {completionData.map((_, i) => (
+                {data.completion.map((_, i) => (
                   <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
                 ))}
               </Pie>
@@ -84,15 +89,12 @@ export default function Analytics() {
           <div className={styles.cardTitle}>Instructor Activity</div>
           <div className={styles.cardSub}>Hours taught per month</div>
           <ResponsiveContainer width="100%" height={260}>
-            <AreaChart data={instructorActivity}>
+            <AreaChart data={data.instructorActivity}>
               <CartesianGrid strokeDasharray="3 3" stroke={grid} />
               <XAxis dataKey="month" stroke={axis} />
               <YAxis stroke={axis} unit="h" />
               <Tooltip /><Legend />
-              <Area type="monotone" dataKey="sarah" name="Sarah" stroke="#1d5fad" fill="#dbeafe" strokeWidth={2} />
-              <Area type="monotone" dataKey="maria" name="Maria" stroke="#8b5cf6" fill="#ede9fe" strokeWidth={2} />
-              <Area type="monotone" dataKey="alan"  name="Alan"  stroke="#10b981" fill="#d1fae5" strokeWidth={2} />
-              <Area type="monotone" dataKey="lisa"  name="Lisa"  stroke="#f59e0b" fill="#fef3c7" strokeWidth={2} />
+              <Area type="monotone" dataKey="hours" name="Course hours added" stroke="#1d5fad" fill="#dbeafe" strokeWidth={2} />
             </AreaChart>
           </ResponsiveContainer>
         </div>

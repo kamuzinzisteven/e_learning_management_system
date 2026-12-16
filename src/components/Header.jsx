@@ -77,6 +77,18 @@ export default function Header({ sidebarCollapsed, onMenuClick }) {
     })
   }
 
+  function handleNotificationClick(notification) {
+    setNotificationsOpen(false)
+    const fallbackLinks = {
+      course: '/courses',
+      assignment: '/assignments',
+      submission: '/assignments',
+      exam: '/exams',
+    }
+    const link = notification.link || fallbackLinks[notification.type] || '/'
+    navigate(link)
+  }
+
   const cls = [
     styles.header,
     sidebarCollapsed ? styles.collapsed : '',
@@ -92,7 +104,7 @@ export default function Header({ sidebarCollapsed, onMenuClick }) {
 
         <span className={styles.pageTitle}>{title}</span>
 
-        {currentUser?.role === 'admin' && (
+        {currentUser?.role === 'Admin' && (
           <span className={`${styles.roleTag} ${styles[viewMode]}`}>
             {viewMode === 'admin' ? 'Admin View' : 'User View'}
           </span>
@@ -122,10 +134,15 @@ export default function Header({ sidebarCollapsed, onMenuClick }) {
               ) : (
                 <div className={styles.notificationsList}>
                   {notifications.slice(0, 8).map(notification => (
-                    <div key={notification.id} className={styles.notificationItem}>
+                    <button
+                      key={notification.id}
+                      className={styles.notificationItem}
+                      onClick={() => handleNotificationClick(notification)}
+                      type="button"
+                    >
                       <div className={styles.notificationTitle}>{notification.title}</div>
                       <div className={styles.notificationMessage}>{notification.message}</div>
-                    </div>
+                    </button>
                   ))}
                 </div>
               )}
@@ -150,7 +167,7 @@ export default function Header({ sidebarCollapsed, onMenuClick }) {
             )}
           </button>
 
-          {currentUser?.role === 'admin' && viewMode === 'admin' && (
+          {currentUser?.role === 'Admin' && viewMode === 'admin' && (
             <div className={styles.adminBadge}>*</div>
           )}
 
@@ -172,7 +189,7 @@ export default function Header({ sidebarCollapsed, onMenuClick }) {
                 </button>
               </div>
 
-              {currentUser?.role === 'admin' && (
+              {currentUser?.role === 'Admin' && (
                 <div className={styles.dropdownSection}>
                   <div className={styles.dropdownLabel}>Switch View</div>
 

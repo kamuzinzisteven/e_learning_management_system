@@ -1,7 +1,8 @@
 import React, { useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { useAuth }  from '../context/AuthContext'
-import { students as initial, courses } from '../data/mockData'
+import useApiData from '../hooks/useApiData'
+import { apiRequest } from '../api'
 import { isValidPersonName, sanitizePersonNameInput } from '../utils/validation'
 import styles from '../styles/Students.module.scss'
 
@@ -12,6 +13,11 @@ import DialogActions from '@mui/material/DialogActions'
 import Button        from '@mui/material/Button'
 import TextField     from '@mui/material/TextField'
 import MenuItem      from '@mui/material/MenuItem'
+import InputAdornment from '@mui/material/InputAdornment'
+import IconButton from '@mui/material/IconButton'
+import Alert from '@mui/material/Alert'
+import Visibility from '@mui/icons-material/Visibility'
+import VisibilityOff from '@mui/icons-material/VisibilityOff'
 
 const ITEMS_PER_PAGE = 5
 
@@ -19,7 +25,7 @@ function getTodayDate() {
   return new Date().toISOString().slice(0, 10)
 }
 
-const emptyForm = { name: '', email: '', status: 'Active', courseId: '', enrollmentDate: getTodayDate() }
+const emptyForm = { name: '', email: '', password: '', status: 'Active', courseId: '', enrollmentDate: getTodayDate() }
 
 function validateForm(f) {
   const e = {}
@@ -28,6 +34,7 @@ function validateForm(f) {
   if (!f.email.trim()) e.email = 'Email is required'
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email))
     e.email = 'Enter a valid email address'
+  if (!f.password || f.password.length < 8) e.password = 'Password must be at least 8 characters'
   if (!f.courseId) e.courseId = 'Select a course'
   if (!f.enrollmentDate) e.enrollmentDate = 'Enrollment date is required'
   return e
@@ -45,7 +52,8 @@ export default function Students() {
   const { darkMode } = useTheme()
   const { isAdmin }  = useAuth()
 
-  const [students, setStudents] = useState(initial)
+  const { data: students, loading, error, reload: reloadStudents } = useApiData('/users?role=Student', [])
+  const { data: courses, error: coursesError } = useApiData('/courses', [])
   const [search, setSearch]     = useState('')
   const [status, setStatus]     = useState('All')
   const [sortField, setSortField] = useState('name')
@@ -58,6 +66,8 @@ export default function Students() {
 
   const [viewStudent, setViewStudent] = useState(null)
   const [deleteId,    setDeleteId]    = useState(null)
+  const [serverError, setServerError] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
 
   function handleSort(field) {
     if (sortField === field) setSortDir(d => d === 'asc' ? 'desc' : 'asc')
@@ -81,18 +91,31 @@ export default function Students() {
     return 0
   })
 
-  const totalPages = Math.ceil(list.length / ITEMS_PER_PAGE)
+  const totalPages = Math.max(1, Math.ceil(list.length / ITEMS_PER_PAGE))
   const paginated  = list.slice((page-1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE)
 
-  function handleAdd() {
+  async function handleAdd() {
     const errs = validateForm(form)
     if (Object.keys(errs).length > 0) { setErrors(errs); return }
-    setStudents(prev => [...prev, {
-      id: Date.now(), ...form,
-      enrolledCourses: [Number(form.courseId)], progress: 0, grade: 'N/A',
-      joinDate: form.enrollmentDate,
-    }])
-    setAddOpen(false); setForm(emptyForm); setErrors({})
+    try {
+      setServerError('')
+      await apiRequest('/users', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: form.name.trim(),
+          email: form.email.trim(),
+          password: form.password,
+          role: 'Student',
+          status: form.status,
+          course_id: Number(form.courseId),
+          enrollment_date: form.enrollmentDate,
+        }),
+      })
+      await reloadStudents()
+      setAddOpen(false); setForm(emptyForm); setErrors({})
+    } catch (requestError) {
+      setServerError(requestError.message)
+    }
   }
 
   function handleField(f, v) {
@@ -101,7 +124,7 @@ export default function Students() {
   }
 
   function courseNames(ids) {
-    return ids.map(id => courses.find(c => c.id === id)?.title || 'Unknown').join(', ') || 'None'
+    return ids.map(id => courses.find(c => Number(c.id) === Number(id))?.title || 'Unknown').join(', ') || 'None'
   }
 
   return (
@@ -114,6 +137,10 @@ export default function Students() {
         )}
       </div>
 
+      {serverError && <Alert severity="error">{serverError}</Alert>}
+      {error && <Alert severity="error">{error}</Alert>}
+      {coursesError && <Alert severity="error">{coursesError}</Alert>}
+      {loading && <p>Loading students...</p>}
 
       <div className={styles.filters}>
         <input className={[styles.searchInput, darkMode ? styles.dark : ''].join(' ')}
@@ -189,6 +216,21 @@ export default function Students() {
           <TextField fullWidth margin="dense" label="Email Address" required type="email"
             value={form.email} onChange={e => handleField('email', e.target.value)}
             error={!!errors.email} helperText={errors.email} />
+          <TextField fullWidth margin="dense" label="Initial Password" required
+            type={showPassword ? 'text' : 'password'}
+            value={form.password} onChange={e => handleField('password', e.target.value)}
+            error={!!errors.password} helperText={errors.password || 'At least 8 characters'}
+            autoComplete="new-password"
+            InputProps={{
+              endAdornment: (
+                <InputAdornment position="end">
+                  <IconButton aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    onClick={() => setShowPassword(value => !value)} edge="end">
+                    {showPassword ? <VisibilityOff /> : <Visibility />}
+                  </IconButton>
+                </InputAdornment>
+              ),
+            }} />
           <TextField fullWidth margin="dense" label="Initial Course" required select
             value={form.courseId} onChange={e => handleField('courseId', e.target.value)}
             error={!!errors.courseId} helperText={errors.courseId || 'Choose the first course for this student'}>
@@ -242,7 +284,16 @@ export default function Students() {
         <DialogActions>
           <Button onClick={() => setDeleteId(null)}>Cancel</Button>
           <Button color="error" variant="contained"
-            onClick={() => { setStudents(p => p.filter(s => s.id !== deleteId)); setDeleteId(null) }}>
+            onClick={async () => {
+              try {
+                setServerError('')
+                await apiRequest(`/users/${deleteId}`, { method: 'DELETE' })
+                await reloadStudents()
+                setDeleteId(null)
+              } catch (requestError) {
+                setServerError(requestError.message)
+              }
+            }}>
             Delete
           </Button>
         </DialogActions>

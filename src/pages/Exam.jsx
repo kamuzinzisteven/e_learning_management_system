@@ -1,9 +1,12 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useTheme } from '../context/ThemeContext'
 import { useAuth } from '../context/AuthContext'
 import { useNotifications } from '../context/NotificationsContext'
-import { exams as initialExams } from '../data/examData'
+import useApiData from '../hooks/useApiData'
+import { apiRequest } from '../api'
 import styles from '../styles/Exam.module.scss'
+import Alert from '@mui/material/Alert'
 
 const LETTERS = ['A', 'B', 'C', 'D']
 const ITEMS_PER_PAGE = 2
@@ -21,28 +24,6 @@ function secsToMins(secs) {
   return Math.round(secs / 60)
 }
 
-function shuffleArray(items) {
-  const copy = [...items]
-
-  for (let i = copy.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[copy[i], copy[j]] = [copy[j], copy[i]]
-  }
-
-  return copy
-}
-
-function shuffleQuestion(question) {
-  const indexedOptions = question.options.map((option, index) => ({ option, index }))
-  const shuffledOptions = shuffleArray(indexedOptions)
-
-  return {
-    ...question,
-    options: shuffledOptions.map(item => item.option),
-    correct: shuffledOptions.findIndex(item => item.index === question.correct),
-  }
-}
-
 function createAttemptExam(exam, attemptNumber) {
   const baseQuestions = exam.questions.map(question => ({
     ...question,
@@ -52,27 +33,23 @@ function createAttemptExam(exam, attemptNumber) {
   return {
     ...exam,
     attemptNumber,
-    questions:
-      attemptNumber > 1 ? shuffleArray(baseQuestions).map(shuffleQuestion) : baseQuestions,
+    questions: baseQuestions,
   }
 }
 
-function createEmptyQuestion() {
-  return {
-    id: Date.now(),
-    question: 'New question',
-    options: ['Option A', 'Option B', 'Option C', 'Option D'],
-    correct: 0,
-    explanation: 'Add an explanation for the correct answer.',
-  }
-}
-
-function ExamManager({ exams, onUpdate, darkMode }) {
+function ExamManager({ exams, onUpdate, onAddQuestion, darkMode }) {
   const [selectedExamId, setSelectedExamId] = useState(exams[0]?.id || 1)
   const [expandedQ, setExpandedQ] = useState(null)
   const [timeMins, setTimeMins] = useState(secsToMins(exams[0]?.timeLimit || 1200))
   const [savedFlash, setSavedFlash] = useState({})
   const [timeSaved, setTimeSaved] = useState(false)
+
+  useEffect(() => {
+    if (exams.length && !exams.some(exam => exam.id === selectedExamId)) {
+      setSelectedExamId(exams[0].id)
+      setTimeMins(secsToMins(exams[0].timeLimit))
+    }
+  }, [exams, selectedExamId])
 
   const selectedExam = exams.find(exam => exam.id === selectedExamId)
 
@@ -85,35 +62,44 @@ function ExamManager({ exams, onUpdate, darkMode }) {
     setTimeSaved(false)
   }
 
-  function handleSaveTime() {
+  async function handleSaveTime() {
     const mins = Number(timeMins)
     if (isNaN(mins) || mins < 1 || mins > 120) {
       alert('Please enter a time between 1 and 120 minutes')
       return
     }
 
-    onUpdate(selectedExamId, exam => ({
-      ...exam,
-      timeLimit: minsToSecs(mins),
-    }))
-
-    setTimeSaved(true)
-    setTimeout(() => setTimeSaved(false), 2000)
+    try {
+      const saved = await onUpdate(selectedExamId, exam => ({
+        ...exam,
+        timeLimit: minsToSecs(mins),
+      }))
+      if (!saved) return
+      setTimeSaved(true)
+      setTimeout(() => setTimeSaved(false), 2000)
+    } catch (error) {
+      alert(error.message)
+    }
   }
 
-  function handleSaveQuestion(updatedQuestion) {
-    onUpdate(selectedExamId, exam => ({
-      ...exam,
-      totalMarks: exam.questions.length * 2,
-      questions: exam.questions.map(question =>
-        question.id === updatedQuestion.id ? updatedQuestion : question
-      ),
-    }))
+  async function handleSaveQuestion(updatedQuestion) {
+    try {
+      const saved = await onUpdate(selectedExamId, exam => ({
+        ...exam,
+        totalMarks: exam.questions.length * 2,
+        questions: exam.questions.map(question =>
+          question.id === updatedQuestion.id ? updatedQuestion : question
+        ),
+      }))
+      if (!saved) return
 
-    setSavedFlash(prev => ({ ...prev, [updatedQuestion.id]: true }))
-    setTimeout(() => {
-      setSavedFlash(prev => ({ ...prev, [updatedQuestion.id]: false }))
-    }, 2000)
+      setSavedFlash(prev => ({ ...prev, [updatedQuestion.id]: true }))
+      setTimeout(() => {
+        setSavedFlash(prev => ({ ...prev, [updatedQuestion.id]: false }))
+      }, 2000)
+    } catch (error) {
+      alert(error.message)
+    }
   }
 
   if (!selectedExam) return null
@@ -168,6 +154,10 @@ function ExamManager({ exams, onUpdate, darkMode }) {
             Click a question to expand and edit it.
           </div>
 
+          <button className={styles.saveQuestionBtn} onClick={() => onAddQuestion(selectedExamId)} type="button">
+            Add Question
+          </button>
+
           {selectedExam.questions.map((question, index) => (
             <QuestionEditor
               key={question.id}
@@ -186,15 +176,16 @@ function ExamManager({ exams, onUpdate, darkMode }) {
   )
 }
 
-function AddExamForm({ onAdd, darkMode }) {
-  const [courseName, setCourseName] = useState('')
+function AddExamForm({ onAdd, courses, darkMode }) {
+  const [title, setTitle] = useState('')
+  const [courseId, setCourseId] = useState('')
   const [timeMins, setTimeMins] = useState(20)
 
-  function handleSubmit() {
-    const cleanName = courseName.trim()
+  async function handleSubmit() {
+    const cleanTitle = title.trim()
     const cleanTime = Number(timeMins)
 
-    if (!cleanName) {
+    if (!cleanTitle || !courseId) {
       alert('Please enter an exam name')
       return
     }
@@ -204,12 +195,11 @@ function AddExamForm({ onAdd, darkMode }) {
       return
     }
 
-    onAdd({
-      courseName: cleanName,
-      timeLimit: minsToSecs(cleanTime),
-    })
+    const created = await onAdd({ title: cleanTitle, courseId: Number(courseId), timeLimit: minsToSecs(cleanTime) })
+    if (!created) return
 
-    setCourseName('')
+    setTitle('')
+    setCourseId('')
     setTimeMins(20)
   }
 
@@ -228,10 +218,18 @@ function AddExamForm({ onAdd, darkMode }) {
           <input
             className={styles.timeLimitInput}
             type="text"
-            value={courseName}
-            onChange={e => setCourseName(e.target.value)}
+            value={title}
+            onChange={e => setTitle(e.target.value)}
             placeholder="Enter exam title"
           />
+        </div>
+        <div>
+          <label className={styles.editLabel}>Course</label>
+          <select className={styles.timeLimitInput} value={courseId}
+            onChange={e => setCourseId(e.target.value)}>
+            <option value="">Select a course</option>
+            {courses.map(course => <option key={course.id} value={course.id}>{course.title}</option>)}
+          </select>
         </div>
         <div>
           <label className={styles.editLabel}>Time Limit (minutes)</label>
@@ -375,13 +373,13 @@ function QuestionEditor({ question, index, isExpanded, onToggle, onSave, savedFl
   )
 }
 
-function ExamList({ exams, onStart, results, darkMode }) {
+function ExamList({ exams, onStart, results, activeAttempts, darkMode }) {
   const icons = { 1: '💻', 2: '🎨', 3: '🔬', 4: '📣', 5: '🔒', 6: '📊' }
 
   return (
     <div className={styles.examGrid}>
       {exams.map(exam => {
-        const result = results[exam.courseId]
+        const result = results[exam.id] || exam.lastAttempt
 
         return (
           <div key={exam.id} className={[styles.examCard, darkMode ? styles.dark : ''].join(' ')}>
@@ -400,8 +398,8 @@ function ExamList({ exams, onStart, results, darkMode }) {
               Total marks: {exam.totalMarks} · Pass mark: {exam.totalMarks / 2}/{exam.totalMarks}
             </div>
 
-            <button className={styles.startBtn} onClick={() => onStart(exam)} type="button">
-              {result ? 'Retake Exam' : 'Start Exam'}
+            <button className={styles.startBtn} onClick={() => onStart(exam, activeAttempts[exam.id])} type="button">
+              {activeAttempts[exam.id] ? 'Continue Exam' : result ? 'Retake Exam' : 'Start Exam'}
             </button>
           </div>
         )
@@ -410,11 +408,14 @@ function ExamList({ exams, onStart, results, darkMode }) {
   )
 }
 
-function ExamScreen({ exam, onFinish, darkMode }) {
-  const [currentQ, setCurrentQ] = useState(0)
-  const [answers, setAnswers] = useState({})
-  const [timeLeft, setTimeLeft] = useState(exam.timeLimit)
+function ExamScreen({ exam, attempt, onFinish, onSave, onLeave, darkMode }) {
+  const [currentQ, setCurrentQ] = useState(attempt.currentQuestion || 0)
+  const [answers, setAnswers] = useState(attempt.answers || {})
+  const [timeLeft, setTimeLeft] = useState(attempt.timeLeft ?? exam.timeLimit)
   const [showWarning, setShowWarning] = useState(false)
+  const submittedRef = useRef(false)
+  const timerStartedAt = useRef(Date.now())
+  const initialTimeLeft = useRef(attempt.timeLeft ?? exam.timeLimit)
 
   useEffect(() => {
     if (timeLeft <= 0) {
@@ -422,9 +423,16 @@ function ExamScreen({ exam, onFinish, darkMode }) {
       return undefined
     }
 
-    const timer = setInterval(() => setTimeLeft(prev => prev - 1), 1000)
+    const timer = setInterval(() => {
+      const elapsed = Math.floor((Date.now() - timerStartedAt.current) / 1000)
+      setTimeLeft(Math.max(0, initialTimeLeft.current - elapsed))
+    }, 250)
     return () => clearInterval(timer)
   }, [answers, timeLeft])
+
+  useEffect(() => {
+    onSave(attempt.id, answers, currentQ).catch(() => {})
+  }, [answers, currentQ])
 
   function selectAnswer(optionIndex) {
     const questionId = exam.questions[currentQ].id
@@ -457,29 +465,20 @@ function ExamScreen({ exam, onFinish, darkMode }) {
     setCurrentQ(index)
   }
 
-  function submitExam(finalAnswers) {
-    let correct = 0
-
-    exam.questions.forEach(question => {
-      if (finalAnswers[question.id] === question.correct) {
-        correct += 1
-      }
-    })
-
-    const score = correct * 2
-    const passed = score >= exam.totalMarks / 2
-
-    onFinish({
-      exam,
-      answers: finalAnswers,
-      score,
-      correct,
-      wrong: exam.questions.length - correct,
-      totalMarks: exam.totalMarks,
-      passed,
-      timeTaken: exam.timeLimit - timeLeft,
-      attemptNumber: exam.attemptNumber || 1,
-    })
+  async function submitExam(finalAnswers) {
+    if (submittedRef.current) return
+    submittedRef.current = true
+    try {
+      await onSave(attempt.id, finalAnswers, currentQ)
+      const saved = await onFinish({
+        exam,
+        answers: finalAnswers,
+        timeTaken: exam.timeLimit - timeLeft,
+      })
+      if (!saved) submittedRef.current = false
+    } catch {
+      submittedRef.current = false
+    }
   }
 
   function handleSubmit() {
@@ -505,6 +504,8 @@ function ExamScreen({ exam, onFinish, darkMode }) {
           {formatTime(timeLeft)}
         </div>
       </div>
+
+      <button className={styles.btnPrev} onClick={() => onLeave(attempt.id, answers, currentQ)} type="button">Pause / Leave Exam</button>
 
       <div className={styles.progressStrip}>
         <div className={styles.progressStripFill} style={{ width: `${progress}%` }} />
@@ -706,73 +707,240 @@ function ResultsScreen({ result, onRetake, onBack, darkMode }) {
 }
 
 export default function ExamPage() {
+  const navigate = useNavigate()
   const { darkMode } = useTheme()
-  const { isAdmin } = useAuth()
+  const { currentUser } = useAuth()
+  const canManageExams = ['Admin', 'Teacher'].includes(currentUser?.role)
   const { addNotification } = useNotifications()
 
-  const [exams, setExams] = useState(
-    initialExams.map(exam => ({
-      ...exam,
-      totalMarks: exam.questions.length * 2,
-    }))
-  )
-  const [activeTab, setActiveTab] = useState('take')
+  const { data: exams, loading, error, reload: reloadExams } = useApiData('/exams', [])
+  const { data: courses, error: coursesError } = useApiData('/courses', [])
+  const [activeTab, setActiveTab] = useState(canManageExams ? 'manage' : 'take')
   const [screen, setScreen] = useState('list')
   const [activeExam, setActiveExam] = useState(null)
   const [results, setResults] = useState({})
   const [currentResult, setCurrentResult] = useState(null)
+  const [serverError, setServerError] = useState('')
+  const [activeAttempts, setActiveAttempts] = useState({})
+  const progressSaveQueues = useRef({})
+  const approvedUnload = useRef(false)
 
-  function handleExamUpdate(examId, updaterFn) {
-    setExams(prev =>
-      prev.map(exam => {
-        if (exam.id !== examId) return exam
-        const updatedExam = updaterFn(exam)
-        return {
-          ...updatedExam,
-          totalMarks: updatedExam.questions.length * 2,
+  async function refreshActiveAttempts() {
+    if (currentUser?.role !== 'Student') return {}
+    const response = await apiRequest('/attempts/active')
+    const byExam = Object.fromEntries(response.data.map(attempt => [attempt.examId, attempt]))
+    setActiveAttempts(byExam)
+    return byExam
+  }
+
+  useEffect(() => {
+    refreshActiveAttempts().catch(() => {})
+  }, [currentUser?.id])
+
+  useEffect(() => {
+    if (screen !== 'exam') return undefined
+    const confirmNavigation = event => {
+      const link = event.target.closest?.('a[href]')
+      if (!link) return
+      const destination = new URL(link.href, window.location.href)
+      if (destination.origin === window.location.origin && destination.pathname === window.location.pathname) return
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      if (!window.confirm('Leave this exam? Your answers will be saved, but the timer will keep running.')) return
+      const attemptId = activeExam && activeAttempts[activeExam.id]?.id
+      const pendingSave = attemptId ? progressSaveQueues.current[attemptId] : null
+      Promise.resolve(pendingSave).then(() => {
+        if (destination.origin !== window.location.origin) {
+          approvedUnload.current = true
+          window.location.assign(destination.href)
+        } else {
+          navigate(`${destination.pathname}${destination.search}${destination.hash}`)
         }
-      })
-    )
-  }
-
-  function handleAddExam({ courseName, timeLimit }) {
-    const nextId = Date.now()
-    const newExam = {
-      id: nextId,
-      courseId: nextId,
-      courseName,
-      timeLimit,
-      totalMarks: 2,
-      questions: [createEmptyQuestion()],
+      }).catch(requestError => setServerError(requestError.message))
     }
+    const confirmUnload = event => {
+      if (approvedUnload.current) return
+      event.preventDefault()
+      event.returnValue = ''
+    }
+    document.addEventListener('click', confirmNavigation, true)
+    window.addEventListener('beforeunload', confirmUnload)
+    return () => {
+      document.removeEventListener('click', confirmNavigation, true)
+      window.removeEventListener('beforeunload', confirmUnload)
+    }
+  }, [screen, activeExam, activeAttempts, navigate])
 
-    setExams(prev => [newExam, ...prev])
-    setActiveTab('manage')
-    addNotification({
-      title: 'New exam added',
-      message: `${courseName} has been published and is ready for students.`,
-      type: 'exam',
-    })
+  async function handleExamUpdate(examId, updaterFn) {
+    const exam = exams.find(item => item.id === examId)
+    if (!exam) return false
+    const updatedExam = updaterFn(exam)
+    try {
+      setServerError('')
+      if (updatedExam.timeLimit !== exam.timeLimit) {
+        await apiRequest(`/exams/${examId}`, {
+          method: 'PUT',
+          body: JSON.stringify({ duration_minutes: secsToMins(updatedExam.timeLimit) }),
+        })
+      }
+      const updatedQuestion = updatedExam.questions.find((question, index) =>
+        JSON.stringify(question) !== JSON.stringify(exam.questions[index])
+      )
+      if (updatedQuestion) {
+        await apiRequest(`/exam-questions/${updatedQuestion.id}`, {
+          method: 'PUT',
+          body: JSON.stringify(updatedQuestion),
+        })
+      }
+      await reloadExams()
+      return true
+    } catch (requestError) {
+      setServerError(requestError.message)
+      return false
+    }
   }
 
-  function handleStart(exam) {
-    const latest = exams.find(item => item.id === exam.id)
-    const previousAttempt = results[latest.courseId]?.attemptNumber || 0
-    setActiveExam(createAttemptExam(latest, previousAttempt + 1))
-    setScreen('exam')
+  async function handleAddQuestion(examId) {
+    try {
+      setServerError('')
+      await apiRequest('/exam-questions', {
+        method: 'POST',
+        body: JSON.stringify({
+          exam_id: examId,
+          question: 'New question',
+          options: ['Option A', 'Option B', 'Option C', 'Option D'],
+          correct: 0,
+          explanation: '',
+        }),
+      })
+      await reloadExams()
+    } catch (requestError) {
+      setServerError(requestError.message)
+    }
   }
 
-  function handleFinish(result) {
-    setResults(prev => ({ ...prev, [result.exam.courseId]: result }))
-    setCurrentResult(result)
-    setScreen('results')
+  async function handleAddExam({ title, courseId, timeLimit }) {
+    try {
+      setServerError('')
+      const courseName = courses.find(course => Number(course.id) === Number(courseId))?.title || title
+      await apiRequest('/exams', {
+        method: 'POST',
+        body: JSON.stringify({
+          title,
+          course_id: courseId,
+          duration_minutes: secsToMins(timeLimit),
+        }),
+      })
+      await reloadExams()
+      setActiveTab('manage')
+      addNotification({
+        title: 'New exam added',
+        message: `${courseName} has a new exam ready for students.`,
+        type: 'exam',
+        link: '/exams',
+      })
+      return true
+    } catch (requestError) {
+      setServerError(requestError.message)
+      return false
+    }
   }
 
-  function handleRetake() {
-    const latest = exams.find(item => item.id === activeExam.id)
-    const previousAttempt = results[latest.courseId]?.attemptNumber || activeExam.attemptNumber || 1
-    setActiveExam(createAttemptExam(latest, previousAttempt + 1))
-    setScreen('exam')
+  async function handleStart(exam, existingAttempt) {
+    try {
+      let attempt = existingAttempt
+      if (!attempt) {
+        if (!window.confirm(`Start ${exam.courseName}? The exam timer will begin immediately.`)) return
+        await apiRequest('/attempts/start', {
+          method: 'POST',
+          body: JSON.stringify({ exam_id: exam.id }),
+        })
+        const active = await refreshActiveAttempts()
+        attempt = active[exam.id]
+      } else {
+        const active = await refreshActiveAttempts()
+        attempt = active[exam.id]
+      }
+      if (!attempt) throw new Error('Could not load your active attempt. Please refresh and try again.')
+      const nextExam = createAttemptExam(exam, attempt.attemptNumber)
+      setActiveExam(nextExam)
+      setActiveAttempts(prev => ({ ...prev, [exam.id]: attempt }))
+      setScreen('exam')
+    } catch (requestError) {
+      setServerError(requestError.message)
+    }
+  }
+
+  async function handleSaveProgress(attemptId, answers, currentQuestion) {
+    const previousSave = progressSaveQueues.current[attemptId] || Promise.resolve()
+    const nextSave = previousSave.catch(() => {}).then(() => apiRequest(`/attempts/${attemptId}`, {
+      method: 'PUT',
+      body: JSON.stringify({ answers, current_question: currentQuestion }),
+    }))
+    progressSaveQueues.current[attemptId] = nextSave
+    try {
+      await nextSave
+    } catch (requestError) {
+      setServerError(requestError.message)
+      throw requestError
+    } finally {
+      if (progressSaveQueues.current[attemptId] === nextSave) {
+        delete progressSaveQueues.current[attemptId]
+      }
+    }
+  }
+
+  async function handleLeave(attemptId, answers, currentQuestion) {
+    if (!window.confirm('Leave this exam? Your answers will be saved, but the timer will keep running.')) return
+    try {
+      await handleSaveProgress(attemptId, answers, currentQuestion)
+      await refreshActiveAttempts()
+      setActiveExam(null)
+      setScreen('list')
+    } catch (requestError) {
+      setServerError(requestError.message)
+    }
+  }
+
+  async function handleFinish({ answers, timeTaken }) {
+    try {
+      setServerError('')
+      const response = await apiRequest('/attempts', {
+        method: 'POST',
+        body: JSON.stringify({
+          exam_id: activeExam.id,
+          answers,
+          time_taken_seconds: timeTaken,
+        }),
+      })
+      const result = {
+        ...response.data,
+        exam: {
+          ...activeExam,
+          ...response.data.exam,
+          courseName: activeExam.courseName,
+        },
+      }
+      setResults(prev => ({ ...prev, [result.exam.id]: result }))
+      setCurrentResult(result)
+      setActiveAttempts(prev => {
+        const next = { ...prev }
+        delete next[activeExam.id]
+        return next
+      })
+      setScreen('results')
+      await reloadExams()
+      return true
+    } catch (requestError) {
+      setServerError(requestError.message)
+      return false
+    }
+  }
+
+  async function handleRetake() {
+    const latest = exams.find(item => item.id === activeExam.id) || activeExam
+    setScreen('list')
+    await handleStart(latest, null)
   }
 
   function handleBack() {
@@ -783,16 +951,13 @@ export default function ExamPage() {
   return (
     <div className={styles.page}>
       <div className={styles.pageTitle}>Course Exams</div>
+      {serverError && <Alert severity="error">{serverError}</Alert>}
+      {error && <Alert severity="error">{error}</Alert>}
+      {coursesError && <Alert severity="error">{coursesError}</Alert>}
+      {loading && <Alert severity="info">Loading exams...</Alert>}
 
-      {isAdmin && screen === 'list' && (
+      {canManageExams && screen === 'list' && (
         <div className={styles.tabRow}>
-          <button
-            className={[styles.tab, activeTab === 'take' ? styles.active : ''].join(' ')}
-            onClick={() => setActiveTab('take')}
-            type="button"
-          >
-            Take Exam
-          </button>
           <button
             className={[styles.tab, activeTab === 'manage' ? styles.active : ''].join(' ')}
             onClick={() => setActiveTab('manage')}
@@ -803,22 +968,27 @@ export default function ExamPage() {
         </div>
       )}
 
-      {isAdmin && activeTab === 'manage' && screen === 'list' && (
+      {canManageExams && activeTab === 'manage' && screen === 'list' && (
         <>
-          <AddExamForm onAdd={handleAddExam} darkMode={darkMode} />
-          <ExamManager exams={exams} onUpdate={handleExamUpdate} darkMode={darkMode} />
+          <AddExamForm onAdd={handleAddExam} courses={courses} darkMode={darkMode} />
+          <ExamManager exams={exams} onUpdate={handleExamUpdate} onAddQuestion={handleAddQuestion} darkMode={darkMode} />
         </>
       )}
 
-      {activeTab === 'take' && screen === 'list' && (
-        <ExamList exams={exams} onStart={handleStart} results={results} darkMode={darkMode} />
+      {!canManageExams && activeTab === 'take' && screen === 'list' && (
+        exams.length
+          ? <ExamList exams={exams} onStart={handleStart} results={results} activeAttempts={activeAttempts} darkMode={darkMode} />
+          : <Alert severity="info">No exams are available yet.</Alert>
       )}
 
       {screen === 'exam' && activeExam && (
         <ExamScreen
           key={`${activeExam.id}-${activeExam.attemptNumber}`}
           exam={activeExam}
+          attempt={activeAttempts[activeExam.id]}
           onFinish={handleFinish}
+          onSave={handleSaveProgress}
+          onLeave={handleLeave}
           darkMode={darkMode}
         />
       )}

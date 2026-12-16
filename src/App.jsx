@@ -29,9 +29,23 @@ function Protected({ children }) {
   return children
 }
 
+function StaffProtected({ children }) {
+  const { currentUser } = useAuth()
+  if (!currentUser) return <Navigate to="/login" replace />
+  if (!['Admin', 'Teacher'].includes(currentUser.role)) return <Navigate to="/" replace />
+  return children
+}
+
+function AdminProtected({ children }) {
+  const { currentUser } = useAuth()
+  if (!currentUser) return <Navigate to="/login" replace />
+  if (currentUser.role !== 'Admin') return <Navigate to="/" replace />
+  return children
+}
+
 function AppInner() {
   const { darkMode } = useTheme()
-  const { currentUser } = useAuth()
+  const { currentUser, loading } = useAuth()
   const location = useLocation()
 
   const isAuthPage = AUTH_ROUTES.includes(location.pathname)
@@ -50,6 +64,8 @@ function AppInner() {
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
   }, [])
+
+  if (loading) return <div style={{ padding: 32 }}>Connecting to LearnHub...</div>
 
   function handleMenuClick() {
     if (isMobile) setMobileOpen(p => !p)
@@ -103,8 +119,8 @@ function AppInner() {
           <Route path="/courses" element={<Protected><Courses /></Protected>} />
           <Route path="/assignments" element={<Protected><Assignments /></Protected>} />
           <Route path="/exams" element={<Protected><ExamPage /></Protected>} />
-          <Route path="/students" element={<Protected><Students /></Protected>} />
-          <Route path="/teachers" element={<Protected><Teachers /></Protected>} />
+          <Route path="/students" element={<StaffProtected><Students /></StaffProtected>} />
+          <Route path="/teachers" element={<AdminProtected><Teachers /></AdminProtected>} />
           <Route path="/analytics" element={<Protected><Analytics /></Protected>} />
           <Route path="*" element={<Navigate to="/login" replace />} />
         </Routes>

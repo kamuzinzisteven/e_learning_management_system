@@ -2,8 +2,8 @@ import React, { useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { useAuth } from '../context/AuthContext'
 import { useNotifications } from '../context/NotificationsContext'
-import { assignments as initialAssignments } from '../data/mockData'
-import { isValidPersonName, sanitizePersonNameInput } from '../utils/validation'
+import useApiData from '../hooks/useApiData'
+import { apiRequest } from '../api'
 import styles from '../styles/Assignments.module.scss'
 
 import Dialog from '@mui/material/Dialog'
@@ -13,8 +13,9 @@ import DialogActions from '@mui/material/DialogActions'
 import Button from '@mui/material/Button'
 import TextField from '@mui/material/TextField'
 import Alert from '@mui/material/Alert'
+import MenuItem from '@mui/material/MenuItem'
 
-const ALLOWED_EXT = ['.pdf', '.zip', '.docx', '.png', '.jpg', '.jpeg', 'mp4', '.ipynb']
+const ALLOWED_EXT = ['.pdf', '.zip', '.docx', '.png', '.jpg', '.jpeg', '.mp4', '.ipynb']
 const MAX_SIZE_MB = 2
 const MAX_SIZE_BYTES = MAX_SIZE_MB * 1024 * 1024
 
@@ -32,9 +33,7 @@ function validateFile(file) {
 
 const emptyForm = {
   title: '',
-  courseName: '',
-  instructor: '',
-  instructorEmail: '',
+  courseId: '',
   dueDate: '',
   maxGrade: '',
   description: '',
@@ -53,15 +52,7 @@ function validateForm(form) {
   const errors = {}
   const today = getTodayDate()
   if (!form.title.trim()) errors.title = 'Title is required'
-  if (!form.courseName.trim()) errors.courseName = 'Course name is required'
-  if (!form.instructor.trim()) errors.instructor = 'Instructor is required'
-  else if (!isValidPersonName(form.instructor)) {
-    errors.instructor = 'Instructor name must contain letters only'
-  }
-  if (!form.instructorEmail.trim()) errors.instructorEmail = 'Email is required'
-  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.instructorEmail)) {
-    errors.instructorEmail = 'Enter a valid email'
-  }
+  if (!form.courseId) errors.courseId = 'Select a course'
   if (!form.dueDate) errors.dueDate = 'Due date is required'
   else if (form.dueDate < today) errors.dueDate = 'Due date cannot be in the past'
   if (!form.maxGrade) errors.maxGrade = 'Max grade is required'
@@ -75,9 +66,11 @@ function validateForm(form) {
 export default function Assignments() {
   const { darkMode } = useTheme()
   const { isAdmin, currentUser } = useAuth()
+  const canManageAssignments = isAdmin || currentUser?.role === 'Teacher'
   const { addNotification } = useNotifications()
 
-  const [assignments, setAssignments] = useState(initialAssignments)
+  const { data: assignments, loading, error, reload: reloadAssignments } = useApiData('/assignments', [])
+  const { data: courses, error: coursesError } = useApiData('/courses', [])
   const [addOpen, setAddOpen] = useState(false)
   const [form, setForm] = useState(emptyForm)
   const [formErrors, setFormErrors] = useState({})
@@ -90,36 +83,46 @@ export default function Assignments() {
   const [submitDone, setSubmitDone] = useState(false)
 
   const [gradeInputs, setGradeInputs] = useState({})
+  const [serverError, setServerError] = useState('')
 
   function handleField(field, value) {
     setForm(prev => ({ ...prev, [field]: value }))
     setFormErrors(prev => ({ ...prev, [field]: '' }))
   }
 
-  function handleAddSubmit() {
+  async function handleAddSubmit() {
     const errors = validateForm(form)
     if (Object.keys(errors).length > 0) {
       setFormErrors(errors)
       return
     }
 
-    const createdAssignment = {
-      id: Date.now(),
-      ...form,
-      courseId: Date.now(),
-      maxGrade: Number(form.maxGrade),
-      submissions: [],
+    try {
+      setServerError('')
+      await apiRequest('/assignments', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: form.title.trim(),
+          course_id: Number(form.courseId),
+          due_date: form.dueDate,
+          max_grade: Number(form.maxGrade),
+          description: form.description.trim(),
+        }),
+      })
+      await reloadAssignments()
+      const courseName = courses.find(course => Number(course.id) === Number(form.courseId))?.title || 'the selected course'
+      addNotification({
+        title: 'New assessment added',
+        message: `${form.title} is now available in ${courseName}.`,
+        type: 'assignment',
+        link: '/assignments',
+      })
+      setAddOpen(false)
+      setForm(emptyForm)
+      setFormErrors({})
+    } catch (requestError) {
+      setServerError(requestError.message)
     }
-
-    setAssignments(prev => [createdAssignment, ...prev])
-    addNotification({
-      title: 'New assessment added',
-      message: `${createdAssignment.title} is now available in ${createdAssignment.courseName}.`,
-      type: 'assignment',
-    })
-    setAddOpen(false)
-    setForm(emptyForm)
-    setFormErrors({})
   }
 
   function handleFileChange(e) {
@@ -140,7 +143,7 @@ export default function Assignments() {
     }
   }
 
-  function handleSubmit() {
+  async function handleSubmit() {
     if (!uploadFile) {
       setFileError('Please choose a file first')
       return
@@ -152,46 +155,48 @@ export default function Assignments() {
       return
     }
 
-    setAssignments(prev =>
-      prev.map(assignment => {
-        if (assignment.id !== submitAssign.id) return assignment
-
-        return {
-          ...assignment,
-          submissions: [
-            ...assignment.submissions,
-            {
-              studentId: 999,
-              studentName: 'You (Student)',
-              file: uploadFile.name,
-              grade: null,
-              status: 'Submitted',
-            },
-          ],
-        }
+    try {
+      setServerError('')
+      const fileDataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(reader.result)
+        reader.onerror = () => reject(new Error('Could not read the selected file.'))
+        reader.readAsDataURL(uploadFile)
       })
-    )
-
-    if (currentUser?.email) {
-      addNotification({
-        title: 'Assignment submitted',
-        message: `Your submission for ${submitAssign.title} was received successfully.`,
-        type: 'submission',
-        recipients: [currentUser.email.toLowerCase()],
+      const fileData = String(fileDataUrl).split(',')[1] || ''
+      await apiRequest('/submissions', {
+        method: 'POST',
+        body: JSON.stringify({
+          assignment_id: Number(submitAssign.id),
+          file_url: uploadFile.name,
+          file_data: fileData,
+          content: '',
+        }),
       })
+      await reloadAssignments()
+      if (currentUser?.email) {
+        addNotification({
+          title: 'Assignment submitted',
+          message: `Your submission for ${submitAssign.title} was received successfully.`,
+          type: 'submission',
+          recipients: [currentUser.email.toLowerCase()],
+          link: '/assignments',
+        })
+      }
+      setSubmitDone(true)
+      setTimeout(() => {
+        setSubmitOpen(false)
+        setSubmitDone(false)
+        setUploadFile(null)
+        setPreviewUrl(null)
+        setFileError('')
+      }, 1500)
+    } catch (requestError) {
+      setServerError(requestError.message)
     }
-
-    setSubmitDone(true)
-    setTimeout(() => {
-      setSubmitOpen(false)
-      setSubmitDone(false)
-      setUploadFile(null)
-      setPreviewUrl(null)
-      setFileError('')
-    }, 1500)
   }
 
-  function handleGrade(assignId, studentId) {
+  async function handleGrade(assignId, studentId) {
     const key = `${assignId}-${studentId}`
     const grade = Number(gradeInputs[key])
     const assignment = assignments.find(item => item.id === assignId)
@@ -201,33 +206,38 @@ export default function Assignments() {
       return
     }
 
-    setAssignments(prev =>
-      prev.map(item => {
-        if (item.id !== assignId) return item
-
-        return {
-          ...item,
-          submissions: item.submissions.map(submission =>
-            submission.studentId === studentId
-              ? { ...submission, grade, status: 'Graded' }
-              : submission
-          ),
-        }
+    const submission = assignment?.submissions.find(item => Number(item.studentId) === Number(studentId))
+    if (!submission) {
+      setServerError('Submission not found. Refresh the page and try again.')
+      return
+    }
+    try {
+      setServerError('')
+      await apiRequest(`/submissions/${submission.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ grade, feedback: '' }),
       })
-    )
+      await reloadAssignments()
+    } catch (requestError) {
+      setServerError(requestError.message)
+    }
   }
 
   return (
     <div className={styles.page}>
       <div className={styles.topBar}>
         <div className={styles.pageTitle}>Assignments</div>
-        {isAdmin && (
+        {canManageAssignments && (
           <Button variant="contained" onClick={() => setAddOpen(true)}>
             + Add Assignment
           </Button>
         )}
       </div>
 
+      {serverError && <Alert severity="error">{serverError}</Alert>}
+      {error && <Alert severity="error">{error}</Alert>}
+      {coursesError && <Alert severity="error">{coursesError}</Alert>}
+      {loading && <Alert severity="info">Loading assignments...</Alert>}
       <div className={styles.grid}>
         {assignments.map(assignment => (
           <div
@@ -245,7 +255,7 @@ export default function Assignments() {
 
             <div className={styles.subTitle}>Submissions ({assignment.submissions.length})</div>
             {assignment.submissions.map(submission => (
-              <div key={submission.studentId} className={styles.subItem}>
+              <div key={submission.id} className={styles.subItem}>
                 <span>{submission.studentName}</span>
                 <div className={styles.subActions}>
                   {submission.status === 'Graded' ? (
@@ -254,7 +264,7 @@ export default function Assignments() {
                     </span>
                   ) : (
                     <>
-                      {isAdmin && (
+                      {canManageAssignments && (
                         <>
                           <input
                             className={[styles.gradeInput, darkMode ? styles.dark : ''].join(' ')}
@@ -287,7 +297,7 @@ export default function Assignments() {
               </div>
             ))}
 
-            <button
+            {currentUser?.role === 'Student' && <button
               className={styles.submitBtn}
               onClick={() => {
                 setSubmitAssign(assignment)
@@ -298,7 +308,7 @@ export default function Assignments() {
               }}
             >
               Submit My Solution
-            </button>
+            </button>}
           </div>
         ))}
       </div>
@@ -324,37 +334,11 @@ export default function Assignments() {
             error={!!formErrors.title}
             helperText={formErrors.title}
           />
-          <TextField
-            fullWidth
-            margin="dense"
-            label="Course Name"
-            required
-            value={form.courseName}
-            onChange={e => handleField('courseName', e.target.value)}
-            error={!!formErrors.courseName}
-            helperText={formErrors.courseName}
-          />
-          <TextField
-            fullWidth
-            margin="dense"
-            label="Instructor Name"
-            required
-            value={form.instructor}
-            onChange={e => handleField('instructor', sanitizePersonNameInput(e.target.value))}
-            error={!!formErrors.instructor}
-            helperText={formErrors.instructor}
-          />
-          <TextField
-            fullWidth
-            margin="dense"
-            label="Instructor Email"
-            required
-            type="email"
-            value={form.instructorEmail}
-            onChange={e => handleField('instructorEmail', e.target.value)}
-            error={!!formErrors.instructorEmail}
-            helperText={formErrors.instructorEmail}
-          />
+          <TextField fullWidth margin="dense" label="Course Name" required select
+            value={form.courseId} onChange={e => handleField('courseId', e.target.value)}
+            error={!!formErrors.courseId} helperText={formErrors.courseId}>
+            {courses.map(course => <MenuItem key={course.id} value={course.id}>{course.title}</MenuItem>)}
+          </TextField>
           <TextField
             fullWidth
             margin="dense"

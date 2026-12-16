@@ -19,6 +19,8 @@ export default function ForgotPassword() {
   })
   const [error, setError] = useState('')
   const [success, setSuccess] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
 
   function handleChange(field, value) {
     setForm(prev => ({ ...prev, [field]: value }))
@@ -110,27 +112,49 @@ export default function ForgotPassword() {
 
             <div className={styles.group}>
               <label className={styles.label}>New Password</label>
-              <input
-                className={[styles.input, d ? styles.dark : ''].join(' ')}
-                type="password"
-                placeholder="Create a strong password"
-                value={form.password}
-                onChange={e => handleChange('password', e.target.value)}
-                autoComplete="new-password"
-              />
+              <div className={styles.passwordWrap}>
+                <input
+                  className={[styles.input, d ? styles.dark : ''].join(' ')}
+                  type={showPassword ? 'text' : 'password'}
+                  placeholder="Create a strong password"
+                  value={form.password}
+                  onChange={e => handleChange('password', e.target.value)}
+                  autoComplete="new-password"
+                />
+                <button
+                  type="button"
+                  className={styles.passwordToggle}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-pressed={showPassword}
+                  onClick={() => setShowPassword(visible => !visible)}
+                >
+                  {showPassword ? 'Hide' : 'Show'}
+                </button>
+              </div>
               <span className={styles.helperText}>{PASSWORD_HELPER}</span>
             </div>
 
             <div className={styles.group}>
               <label className={styles.label}>Confirm New Password</label>
-              <input
-                className={[styles.input, d ? styles.dark : ''].join(' ')}
-                type="password"
-                placeholder="Re-enter your new password"
-                value={form.confirmPassword}
-                onChange={e => handleChange('confirmPassword', e.target.value)}
-                autoComplete="new-password"
-              />
+              <div className={styles.passwordWrap}>
+                <input
+                  className={[styles.input, d ? styles.dark : ''].join(' ')}
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  placeholder="Re-enter your new password"
+                  value={form.confirmPassword}
+                  onChange={e => handleChange('confirmPassword', e.target.value)}
+                  autoComplete="new-password"
+                />
+                <button
+                  type="button"
+                  className={styles.passwordToggle}
+                  aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
+                  aria-pressed={showConfirmPassword}
+                  onClick={() => setShowConfirmPassword(visible => !visible)}
+                >
+                  {showConfirmPassword ? 'Hide' : 'Show'}
+                </button>
+              </div>
             </div>
 
             <button type="submit" className={styles.submitBtn}>

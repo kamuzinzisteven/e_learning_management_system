@@ -1,5 +1,6 @@
 import React from 'react'
 import { NavLink } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
 import styles from '../styles/Sidebar.module.scss'
 
 const navItems = [
@@ -13,6 +14,11 @@ const navItems = [
 ]
 
 export default function Sidebar({ collapsed, mobileOpen, onClose }) {
+  const { currentUser } = useAuth()
+  const visibleNavItems = navItems.filter(item =>
+    (item.path !== '/students' || ['Admin', 'Teacher'].includes(currentUser?.role)) &&
+    (item.path !== '/teachers' || currentUser?.role === 'Admin')
+  )
   const cls = [
     styles.sidebar,
     collapsed  ? styles.collapsed  : '',
@@ -28,7 +34,7 @@ export default function Sidebar({ collapsed, mobileOpen, onClose }) {
           {!collapsed && <span className={styles.brandName}>LearnHub</span>}
         </div>
         <nav className={styles.nav}>
-          {navItems.map(item => (
+          {visibleNavItems.map(item => (
             <NavLink key={item.path} to={item.path} end={item.path === '/'}
               onClick={onClose}
               className={({ isActive }) =>

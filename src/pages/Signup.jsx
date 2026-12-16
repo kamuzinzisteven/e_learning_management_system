@@ -49,6 +49,9 @@ export default function Signup() {
   const [errors, setErrors] = useState({})
   const [submitError, setSubmitError] = useState('')
   const [success, setSuccess] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
 
   function handleChange(field, value) {
     setForm(prev => ({ ...prev, [field]: value }))
@@ -56,7 +59,7 @@ export default function Signup() {
     setSubmitError('')
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault()
     setSubmitError('')
 
@@ -66,14 +69,19 @@ export default function Signup() {
       return
     }
 
-    const result = signup(form)
-    if (result) {
-      setSubmitError(result)
-      return
-    }
+    setSubmitting(true)
+    try {
+      const result = await signup(form)
+      if (result) {
+        setSubmitError(result)
+        return
+      }
 
-    setSuccess(true)
-    setTimeout(() => navigate('/login'), 1500)
+      setSuccess(true)
+      setTimeout(() => navigate('/login'), 1500)
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   const d = darkMode
@@ -89,7 +97,7 @@ export default function Signup() {
         <div className={[styles.title, d ? styles.dark : ''].join(' ')}>
           Create Your Account
         </div>
-        <div className={styles.subtitle}>Teacher accounts get admin access after login</div>
+        <div className={styles.subtitle}>Create a student account to access your courses</div>
 
         {success && (
           <div className={styles.successBox}>
@@ -105,26 +113,6 @@ export default function Signup() {
 
         {!success && (
           <form className={styles.form} onSubmit={handleSubmit} noValidate>
-            <div className={styles.group}>
-              <label className={styles.label}>I am a</label>
-              <div className={styles.roleRow}>
-                {['Student', 'Teacher'].map(r => (
-                  <button
-                    key={r}
-                    type="button"
-                    className={[
-                      styles.roleBtn,
-                      form.role === r ? styles.active : '',
-                      d ? styles.dark : '',
-                    ].join(' ')}
-                    onClick={() => handleChange('role', r)}
-                  >
-                    {r}
-                  </button>
-                ))}
-              </div>
-            </div>
-
             <div className={styles.group}>
               <label className={styles.label}>Full Name</label>
               <input
@@ -159,17 +147,29 @@ export default function Signup() {
 
             <div className={styles.group}>
               <label className={styles.label}>Password</label>
-              <input
-                className={[
-                  styles.input,
-                  errors.password ? styles.error : '',
-                  d ? styles.dark : '',
-                ].join(' ')}
-                type="password"
-                placeholder="Create a strong password"
-                value={form.password}
-                onChange={e => handleChange('password', e.target.value)}
-              />
+              <div className={styles.passwordWrap}>
+                <input
+                  className={[
+                    styles.input,
+                    errors.password ? styles.error : '',
+                    d ? styles.dark : '',
+                  ].join(' ')}
+                  type={showPassword ? 'text' : 'password'}
+                  placeholder="Create a strong password"
+                  value={form.password}
+                  onChange={e => handleChange('password', e.target.value)}
+                  autoComplete="new-password"
+                />
+                <button
+                  type="button"
+                  className={styles.passwordToggle}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-pressed={showPassword}
+                  onClick={() => setShowPassword(visible => !visible)}
+                >
+                  {showPassword ? 'Hide' : 'Show'}
+                </button>
+              </div>
               {errors.password && (
                 <span className={styles.errorMsg}>{errors.password}</span>
               )}
@@ -180,24 +180,36 @@ export default function Signup() {
 
             <div className={styles.group}>
               <label className={styles.label}>Confirm Password</label>
-              <input
-                className={[
-                  styles.input,
-                  errors.confirm ? styles.error : '',
-                  d ? styles.dark : '',
-                ].join(' ')}
-                type="password"
-                placeholder="Re-enter your password"
-                value={form.confirm}
-                onChange={e => handleChange('confirm', e.target.value)}
-              />
+              <div className={styles.passwordWrap}>
+                <input
+                  className={[
+                    styles.input,
+                    errors.confirm ? styles.error : '',
+                    d ? styles.dark : '',
+                  ].join(' ')}
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  placeholder="Re-enter your password"
+                  value={form.confirm}
+                  onChange={e => handleChange('confirm', e.target.value)}
+                  autoComplete="new-password"
+                />
+                <button
+                  type="button"
+                  className={styles.passwordToggle}
+                  aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
+                  aria-pressed={showConfirmPassword}
+                  onClick={() => setShowConfirmPassword(visible => !visible)}
+                >
+                  {showConfirmPassword ? 'Hide' : 'Show'}
+                </button>
+              </div>
               {errors.confirm && (
                 <span className={styles.errorMsg}>{errors.confirm}</span>
               )}
             </div>
 
-            <button type="submit" className={styles.submitBtn}>
-              Create Account
+            <button type="submit" className={styles.submitBtn} disabled={submitting}>
+              {submitting ? 'Creating account...' : 'Create Account'}
             </button>
           </form>
         )}

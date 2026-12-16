@@ -2,7 +2,8 @@ import React, { useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { useAuth }  from '../context/AuthContext'
 import { useNotifications } from '../context/NotificationsContext'
-import { courses as initialCourses } from '../data/mockData'
+import useApiData from '../hooks/useApiData'
+import { apiRequest } from '../api'
 import styles from '../styles/Courses.module.scss'
 
 import Dialog        from '@mui/material/Dialog'
@@ -31,7 +32,7 @@ const ALLOWED_IMG    = ['image/jpeg', 'image/png', 'image/webp']
 
 const emptyCourse = {
   title: '', category: 'Development', difficulty: 'Beginner',
-  instructor: '', instructorEmail: '', duration: '', description: '',
+  instructorEmail: '', duration: '', description: '',
 }
 
 const emptyModule = { title: '', duration: '', type: 'Video' }
@@ -39,7 +40,6 @@ const emptyModule = { title: '', duration: '', type: 'Video' }
 function validateCourse(f) {
   const e = {}
   if (!f.title.trim())           e.title = 'Title is required'
-  if (!f.instructor.trim())      e.instructor = 'Instructor name is required'
   if (!f.instructorEmail.trim()) e.instructorEmail = 'Email is required'
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.instructorEmail))
     e.instructorEmail = 'Enter a valid email (e.g. name@example.com)'
@@ -65,12 +65,24 @@ function validateImage(file) {
   return null
 }
 
+function fileToDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result)
+    reader.onerror = () => reject(new Error('Could not read course thumbnail'))
+    reader.readAsDataURL(file)
+  })
+}
+
 export default function Courses() {
   const { darkMode } = useTheme()
-  const { isAdmin }  = useAuth()   // ← KEY: controls what admin vs user can see
+  const { isAdmin, currentUser } = useAuth()
+  const canManageCourses = isAdmin || currentUser?.role === 'Teacher'
 
   const { addNotification } = useNotifications()
-  const [courses, setCourses]       = useState(initialCourses)
+  const { data: courses, loading, error, reload: reloadCourses } = useApiData('/courses', [])
+  const { data: teachers, error: teachersError } = useApiData('/users?role=Teacher', [])
+  const { data: enrollments, error: enrollmentsError, reload: reloadEnrollments } = useApiData('/enrollments', [])
   const [search, setSearch]         = useState('')
   const [category, setCategory]     = useState('All')
   const [difficulty, setDifficulty] = useState('All')
@@ -89,6 +101,7 @@ export default function Courses() {
   const [moduleForm, setModuleForm] = useState(emptyModule)
   const [moduleErrors, setModuleErrors] = useState({})
   const [deleteId, setDeleteId]     = useState(null)
+  const [serverError, setServerError] = useState('')
 
   // ── Filter + Sort + Paginate ──────────────────
   let filtered = courses.filter(c => {
@@ -104,10 +117,39 @@ export default function Courses() {
   if (sortBy === 'Most Enrolled') filtered = [...filtered].sort((a,b) => b.enrolled - a.enrolled)
   if (sortBy === 'Highest Rated') filtered = [...filtered].sort((a,b) => b.rating   - a.rating)
 
-  const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE)
+  const totalPages = Math.max(1, Math.ceil(filtered.length / ITEMS_PER_PAGE))
   const paginated  = filtered.slice((page-1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE)
 
   function resetPage(setter) { return val => { setter(val); setPage(1) } }
+  function canManageCourse(course) {
+    return isAdmin || (
+      currentUser?.role === 'Teacher' &&
+      course.instructorEmail === currentUser.email
+    )
+  }
+
+  function isEnrolled(courseId) {
+    return enrollments.some(enrollment => Number(enrollment.course_id) === Number(courseId))
+  }
+
+  async function handleEnroll(course) {
+    try {
+      setServerError('')
+      await apiRequest('/enrollments', {
+        method: 'POST',
+        body: JSON.stringify({ student_id: currentUser.id, course_id: course.id }),
+      })
+      await reloadEnrollments()
+      addNotification({
+        title: 'Course enrollment complete',
+        message: `You are now enrolled in ${course.title}. Its assignments and exams are available.`,
+        type: 'course',
+        link: '/courses',
+      })
+    } catch (requestError) {
+      setServerError(requestError.message)
+    }
+  }
 
   // ── Thumbnail pick ────────────────────────────
   function handleThumbChange(e) {
@@ -121,25 +163,40 @@ export default function Courses() {
   }
 
   // ── Add Course ────────────────────────────────
-  function handleAddCourse() {
-    const errs = validateCourse(courseForm)
+  async function handleAddCourse() {
+    const formToSubmit = isAdmin
+      ? courseForm
+      : { ...courseForm, instructorEmail: currentUser?.email || '' }
+    const errs = validateCourse(formToSubmit)
     if (Object.keys(errs).length > 0) { setCourseErrors(errs); return }
-    const createdCourse = {
-      id: Date.now(), ...courseForm,
-      duration: Number(courseForm.duration),
-      enrolled: 0, rating: 0, progress: 0, completionRate: 0,
-      modules: [], thumbnailUrl: thumbPreview || '',
+    try {
+      setServerError('')
+      await apiRequest('/courses', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: courseForm.title.trim(),
+          category: courseForm.category,
+          difficulty: courseForm.difficulty,
+          description: courseForm.description.trim(),
+          duration: Number(courseForm.duration),
+          instructorEmail: formToSubmit.instructorEmail.trim(),
+          thumbnail_url: thumbFile ? await fileToDataUrl(thumbFile) : '',
+        }),
+      })
+      await reloadCourses()
+      addNotification({
+        title: 'New course added',
+        message: `${courseForm.title} is now available in the course catalog.`,
+        type: 'course',
+        link: '/courses',
+      })
+      setAddOpen(false)
+      setCourseForm(emptyCourse)
+      setCourseErrors({})
+      setThumbFile(null); setThumbPreview(null); setThumbError('')
+    } catch (requestError) {
+      setServerError(requestError.message)
     }
-    setCourses(prev => [createdCourse, ...prev])
-    addNotification({
-      title: 'New course added',
-      message: `${createdCourse.title} is now available in the course catalog.`,
-      type: 'course',
-    })
-    setAddOpen(false)
-    setCourseForm(emptyCourse)
-    setCourseErrors({})
-    setThumbFile(null); setThumbPreview(null); setThumbError('')
   }
 
   function handleCourseField(field, val) {
@@ -148,15 +205,25 @@ export default function Courses() {
   }
 
   // ── Add Module ────────────────────────────────
-  function handleAddModule() {
+  async function handleAddModule() {
     const errs = validateModule(moduleForm)
     if (Object.keys(errs).length > 0) { setModuleErrors(errs); return }
-    const newModule = { id: Date.now(), title: moduleForm.title, duration: Number(moduleForm.duration), type: moduleForm.type }
-    setCourses(prev => prev.map(c =>
-      c.id === viewCourse.id ? { ...c, modules: [...c.modules, newModule] } : c
-    ))
-    setViewCourse(prev => ({ ...prev, modules: [...prev.modules, newModule] }))
-    setModOpen(false); setModuleForm(emptyModule); setModuleErrors({})
+    try {
+      setServerError('')
+      await apiRequest(`/courses/${viewCourse.id}/modules`, {
+        method: 'POST',
+        body: JSON.stringify({
+          title: moduleForm.title.trim(),
+          duration: Number(moduleForm.duration),
+          type: moduleForm.type,
+        }),
+      })
+      const updatedCourses = await reloadCourses()
+      setViewCourse(updatedCourses.find(course => course.id === viewCourse.id))
+      setModOpen(false); setModuleForm(emptyModule); setModuleErrors({})
+    } catch (requestError) {
+      setServerError(requestError.message)
+    }
   }
 
   function handleModuleField(field, val) {
@@ -165,9 +232,15 @@ export default function Courses() {
   }
 
   // ── Delete ────────────────────────────────────
-  function handleDelete() {
-    setCourses(prev => prev.filter(c => c.id !== deleteId))
-    setDeleteId(null)
+  async function handleDelete() {
+    try {
+      setServerError('')
+      await apiRequest(`/courses/${deleteId}`, { method: 'DELETE' })
+      await reloadCourses()
+      setDeleteId(null)
+    } catch (requestError) {
+      setServerError(requestError.message)
+    }
   }
 
   function chartData(course) {
@@ -183,15 +256,18 @@ export default function Courses() {
       {/* ── Top bar ── */}
       <div className={styles.topBar}>
         <div className={styles.pageTitle}>📚 Course Catalog</div>
-        {/* ADD BUTTON — only visible to admin */}
-        {isAdmin && (
+        {canManageCourses && (
           <Button variant="contained" onClick={() => setAddOpen(true)}>
             + Add New Course
           </Button>
         )}
       </div>
 
-      
+      {serverError && <Alert severity="error">{serverError}</Alert>}
+      {error && <Alert severity="error">{error}</Alert>}
+      {teachersError && <Alert severity="error">{teachersError}</Alert>}
+      {enrollmentsError && <Alert severity="error">{enrollmentsError}</Alert>}
+      {loading && <Alert severity="info">Loading courses...</Alert>}
 
       {/* ── Filters & Sort ── */}
       <div className={styles.filters}>
@@ -250,8 +326,16 @@ export default function Courses() {
                 <button className={styles.btnView} onClick={() => setViewCourse(course)}>
                   View
                 </button>
-                {/* DELETE — only visible to admin */}
-                {isAdmin && (
+                {currentUser?.role === 'Student' && !isEnrolled(course.id) && (
+                  <button
+                    className={styles.btnView}
+                    onClick={() => handleEnroll(course)}
+                    type="button"
+                  >
+                    Enroll
+                  </button>
+                )}
+                {canManageCourse(course) && (
                   <button className={styles.btnDelete} onClick={() => setDeleteId(course.id)}>
                     Delete
                   </button>
@@ -276,19 +360,22 @@ export default function Courses() {
       </div>
 
 
-      {/* ══ ADD COURSE DIALOG — admin only ══ */}
+      {/* ══ ADD COURSE DIALOG — staff only ══ */}
       <Dialog open={addOpen} onClose={() => { setAddOpen(false); setCourseErrors({}) }} maxWidth="sm" fullWidth>
         <DialogTitle>Add New Course</DialogTitle>
         <DialogContent dividers>
           <TextField fullWidth margin="dense" label="Course Title" required
             value={courseForm.title} onChange={e => handleCourseField('title', e.target.value)}
             error={!!courseErrors.title} helperText={courseErrors.title} />
-          <TextField fullWidth margin="dense" label="Instructor Name" required
-            value={courseForm.instructor} onChange={e => handleCourseField('instructor', e.target.value)}
-            error={!!courseErrors.instructor} helperText={courseErrors.instructor} />
-          <TextField fullWidth margin="dense" label="Instructor Email" required type="email"
-            value={courseForm.instructorEmail} onChange={e => handleCourseField('instructorEmail', e.target.value)}
-            error={!!courseErrors.instructorEmail} helperText={courseErrors.instructorEmail} />
+          {isAdmin ? (
+            <TextField fullWidth margin="dense" label="Instructor" required select
+              value={courseForm.instructorEmail} onChange={e => handleCourseField('instructorEmail', e.target.value)}
+              error={!!courseErrors.instructorEmail} helperText={courseErrors.instructorEmail}>
+              {teachers.map(teacher => <MenuItem key={teacher.id} value={teacher.email}>{teacher.name}</MenuItem>)}
+            </TextField>
+          ) : (
+            <TextField fullWidth margin="dense" label="Instructor" value={currentUser?.name || ''} disabled />
+          )}
           <TextField fullWidth margin="dense" label="Duration (hours)" required type="number"
             value={courseForm.duration} onChange={e => handleCourseField('duration', e.target.value)}
             error={!!courseErrors.duration} helperText={courseErrors.duration} inputProps={{ min: 1 }} />
@@ -359,8 +446,7 @@ export default function Courses() {
               {/* Modules list */}
               <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom: 8 }}>
                 <strong>📋 Modules ({viewCourse.modules.length})</strong>
-                {/* Add Module button — admin only */}
-                {isAdmin && (
+                {canManageCourse(viewCourse) && (
                   <Button size="small" variant="outlined"
                     onClick={() => { setModOpen(true); setModuleForm(emptyModule) }}>
                     + Add Module
@@ -370,7 +456,7 @@ export default function Courses() {
 
               {viewCourse.modules.length === 0 && (
                 <p style={{ color:'#94a3b8', fontSize:'0.85rem' }}>
-                  No modules yet.{isAdmin ? ' Click "+ Add Module" to add one.' : ''}
+                  No modules yet.{canManageCourse(viewCourse) ? ' Click "+ Add Module" to add one.' : ''}
                 </p>
               )}
 

@@ -13,8 +13,10 @@ export default function Login() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [success, setSuccess] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault()
     setError('')
 
@@ -28,14 +30,19 @@ export default function Login() {
       return
     }
 
-    const result = login(email, password)
-    if (result) {
-      setError(result)
-      return
-    }
+    setSubmitting(true)
+    try {
+      const result = await login(email, password)
+      if (result) {
+        setError(result)
+        return
+      }
 
-    setSuccess(true)
-    setTimeout(() => navigate('/'), 800)
+      setSuccess(true)
+      setTimeout(() => navigate('/'), 800)
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   const d = darkMode
@@ -86,25 +93,36 @@ export default function Login() {
 
             <div className={styles.group}>
               <label className={styles.label}>Password</label>
-              <input
-                className={[styles.input, d ? styles.dark : ''].join(' ')}
-                type="password"
-                placeholder="Enter your password"
-                value={password}
-                onChange={e => {
-                  setPassword(e.target.value)
-                  setError('')
-                }}
-                autoComplete="current-password"
-              />
+              <div className={styles.passwordWrap}>
+                <input
+                  className={[styles.input, d ? styles.dark : ''].join(' ')}
+                  type={showPassword ? 'text' : 'password'}
+                  placeholder="Enter your password"
+                  value={password}
+                  onChange={e => {
+                    setPassword(e.target.value)
+                    setError('')
+                  }}
+                  autoComplete="current-password"
+                />
+                <button
+                  type="button"
+                  className={styles.passwordToggle}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-pressed={showPassword}
+                  onClick={() => setShowPassword(visible => !visible)}
+                >
+                  {showPassword ? 'Hide' : 'Show'}
+                </button>
+              </div>
             </div>
 
             <div className={styles.inlineAction}>
               <Link to="/forgot-password">Forgot password?</Link>
             </div>
 
-            <button type="submit" className={styles.submitBtn}>
-              Log In
+            <button type="submit" className={styles.submitBtn} disabled={submitting}>
+              {submitting ? 'Logging in...' : 'Log In'}
             </button>
           </form>
         )}

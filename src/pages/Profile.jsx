@@ -24,10 +24,11 @@ export default function Profile() {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [uploading, setUploading] = useState(false)
+  const [saving, setSaving] = useState(false)
 
   const roleLabel = useMemo(() => {
-    if (currentUser?.accountType === 'Admin') return 'Admin'
-    return currentUser?.accountType || 'User'
+    if (currentUser?.role === 'Admin') return 'Admin'
+    return currentUser?.role || 'User'
   }, [currentUser])
 
   function handleChange(field, value) {
@@ -65,18 +66,23 @@ export default function Profile() {
     handleChange('photo', '')
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault()
     setError('')
     setSuccess('')
 
-    const result = updateProfile(form)
-    if (result) {
-      setError(result)
-      return
-    }
+    setSaving(true)
+    try {
+      const result = await updateProfile(form)
+      if (result) {
+        setError(result)
+        return
+      }
 
-    setSuccess('Profile updated successfully')
+      setSuccess('Profile updated successfully')
+    } finally {
+      setSaving(false)
+    }
   }
 
   const d = darkMode
@@ -146,15 +152,13 @@ export default function Profile() {
               value={form.email}
               onChange={e => handleChange('email', e.target.value)}
               placeholder="Enter your email"
-              disabled={currentUser?.accountType === 'Admin'}
+              readOnly
             />
-            {currentUser?.accountType === 'Admin' && (
-              <span className={styles.helperText}>The demo admin email is fixed</span>
-            )}
+            <span className={styles.helperText}>Email addresses cannot be changed here</span>
           </div>
 
-          <button type="submit" className={styles.submitBtn}>
-            Save Profile
+          <button type="submit" className={styles.submitBtn} disabled={saving || uploading}>
+            {saving ? 'Saving...' : 'Save Profile'}
           </button>
         </form>
       </div>
